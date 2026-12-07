@@ -1,0 +1,17 @@
+# Keep line endings consistent between Windows and other systems
+* text=auto eol=lf
+
+# Binary files
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.webp binary
+*.aseprite binary
+*.ase binary
+*.pxo binary
+*.psd binary
+*.wav binary
+*.ogg binary
+*.mp3 binary
+*.ttf binary
+*.otf binary

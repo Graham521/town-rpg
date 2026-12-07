@@ -1,0 +1,15 @@
+# Godot 4
+.godot/
+/android/
+export/
+*.tmp
+
+# Export presets can hold signing passwords; keep them out unless that's checked first
+export_credentials.cfg
+
+# OS and editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
