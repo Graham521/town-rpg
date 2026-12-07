@@ -24,6 +24,17 @@ colours, dark outlines, crisp pixels (never blurry resizing). 32×32 tiles, char
 | `water.png` | 32×32 | `~` cells on the map. Blocks walking |
 | `cliff_face.png`, `wall_face.png` | 32×16 per variant | The front of one height level; stacked for taller drops |
 
+## ChatGPT stock batch (Dec 2026)
+
+Cleaned (leftover magenta keyed out with `tools/key_magenta.py`) and in use: grass variants
+(`tiles/grass.png` is now a 4-variant strip; Justin's PixelLab grass is kept as `grass_pixellab.png`),
+stone floor as `wall_top.png`, pine/dead pine variants, boulders, rocks, bushes, stumps, bones,
+campfire, ruined pillar, chest, barrels, crate, wall torches, 32×32 gear icons in `ui/icons/`
+(used by the inventory through each item's `icon` in `data/items.json`), and the brigand, dark
+knight captain and wolf whole sprites. Saved for later: `town/` buildings (houses, tavern, forge,
+well, fence, watchtower) for the town step, the `town/wall_*` pieces (the game builds walls from
+terrain height cells, so these are reference only), and `tiles/mud_wet`, `dirt_road_*`, `water_stock`.
+
 ## Props: `props/`
 
 `pine.png` (64×96), `boulder.png` (32×32), and `chest.png` (two 32×32 frames side by side:
@@ -31,7 +42,7 @@ closed, open). The bottom of the image sits on the ground.
 
 ## Dropping in new art
 
-Put raw exports in `art/incoming/` with plain names like `brom.png`,
+Put raw exports in `art/incoming/` (in the GitHub repo) with plain names like `brom.png`,
 `chest_closed.png`. Claude crops, resizes to the sizes below, cleans them and moves them into place.
 
 ## Paper-doll layers: `characters/paperdoll/<slot>/<item>.png`

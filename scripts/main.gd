@@ -58,6 +58,7 @@ func _ready() -> void:
 	_place_whole("res://art/characters/whole/warrior.png", Vector2i(26, 6), 0)   # guard beside the gate
 	_place_brom()
 	_place_chest()
+	_place_enemies()
 
 	cam = CameraRig.new()
 	cam.map = map
@@ -260,27 +261,79 @@ func _give_test_gear() -> void:
 	_float_text("Test gear added", Color(0.8, 0.8, 1.0), 0.0)
 
 
+## Trees and boulders come from the map's t and b cells (a mix of pine art). Small decor
+## (rocks, bushes, stumps, bones) is scattered on grass by a fixed pattern, so it's the same
+## every run. Stumps block; the rest you can walk over.
+const TREE_ART := ["res://art/props/pine_variant_a.png", "res://art/props/pine_variant_b.png",
+		"res://art/props/pine_variant_a.png", "res://art/props/pine_dead.png", "res://art/props/pine_variant_b.png"]
+const BOULDER_ART := ["res://art/props/boulder_variant.png", "res://art/props/rock_chunk.png"]
+const DECOR_ART := ["res://art/props/rock_small.png", "res://art/props/bush.png", "res://art/props/rock_flat.png",
+		"res://art/props/stump.png", "res://art/props/bush.png", "res://art/props/bones.png"]
+const DECOR_EVERY := 19      # about one grass cell in this many gets decor
+const CAMP_FIRE := Vector2i(16, 32)
+
+
 func _place_props() -> void:
-	var pine: Texture2D = load("res://art/props/pine.png") if ResourceLoader.exists("res://art/props/pine.png") else null
-	var boulder: Texture2D = load("res://art/props/boulder.png") if ResourceLoader.exists("res://art/props/boulder.png") else null
 	for y in range(map.height):
 		for x in range(map.width):
 			var c := Vector2i(x, y)
 			var k := map.kind_at(c)
-			var tex: Texture2D = null
+			var h := absi(x * 73856093 ^ y * 19349663)
+			var path := ""
 			if k == MapData.KIND_TREE:
-				tex = pine
+				path = TREE_ART[h % TREE_ART.size()]
 			elif k == MapData.KIND_BOULDER:
-				tex = boulder
-			if tex == null:
-				continue
-			var s := Sprite2D.new()
-			s.texture = tex
-			s.centered = false
-			s.offset = Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4 - map.level_at(c) * MapData.LEVEL_PX)
-			s.position = map.cell_center(c) + Vector2(0, MapData.TILE / 2.0 - 4)
-			world.add_child(s)
-			_hidden_things.append([s, c])
+				path = BOULDER_ART[h % BOULDER_ART.size()]
+			elif k == MapData.KIND_GRASS and h % DECOR_EVERY == 0 and not _near_story_spot(c):
+				path = DECOR_ART[(h / DECOR_EVERY) % DECOR_ART.size()]
+				if path.ends_with("stump.png"):
+					map.set_occupied(c, true)
+			if path != "":
+				_place_prop(path, c)
+	# Torches on the wall either side of the gate, a few barrels and crates, and a brigand camp
+	# in the south-west (they just stand there until combat arrives in step 3).
+	for col in [21, 26]:
+		var t := _place_prop("res://art/town/torch_wall.png", Vector2i(col, 5))
+		if t:
+			t.position.y = 6 * MapData.TILE - 2   # on the wall face, in front of the wall row
+			t.offset.y = -t.texture.get_height() - 8
+	for pr in [["res://art/town/barrel.png", Vector2i(19, 6)], ["res://art/town/crate.png", Vector2i(18, 6)],
+			["res://art/town/barrel.png", Vector2i(28, 6)]]:
+		if _place_prop(pr[0], pr[1]):
+			map.set_occupied(pr[1], true)
+	if _place_prop("res://art/props/campfire.png", CAMP_FIRE):
+		map.set_occupied(CAMP_FIRE, true)
+	_place_prop("res://art/props/ruined_pillar.png", Vector2i(5, 24))
+	map.set_occupied(Vector2i(5, 24), true)
+
+
+func _near_story_spot(c: Vector2i) -> bool:
+	for spot in [START_CELL, BROM_CELL, CHEST_CELL, CAMP_FIRE, Vector2i(26, 6)]:
+		if absi(c.x - spot.x) <= 2 and absi(c.y - spot.y) <= 2:
+			return true
+	return false
+
+
+## A prop standing on cell c, bottom of the image on the ground. Hidden until explored.
+func _place_prop(path: String, c: Vector2i) -> Sprite2D:
+	if not ResourceLoader.exists(path):
+		return null
+	var tex: Texture2D = load(path)
+	var s := Sprite2D.new()
+	s.texture = tex
+	s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	s.centered = false
+	s.offset = Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4 - map.level_at(c) * MapData.LEVEL_PX)
+	s.position = map.cell_center(c) + Vector2(0, MapData.TILE / 2.0 - 4)
+	world.add_child(s)
+	_hidden_things.append([s, c])
+	return s
+
+
+func _place_enemies() -> void:
+	_place_whole("res://art/characters/whole/brigand.png", CAMP_FIRE + Vector2i(-1, -1), 7)
+	_place_whole("res://art/characters/whole/dark_knight_captain.png", CAMP_FIRE + Vector2i(2, 0), 2)
+	_place_whole("res://art/characters/whole/wolf.png", CAMP_FIRE + Vector2i(0, 2), 4)
 
 
 func _place_whole(path: String, c: Vector2i, facing: int) -> WholeSprite:

@@ -34,8 +34,9 @@ its own pull request.
 - The Godot project is at the repo root (`project.godot`, `main.tscn`, `scripts/`, `maps/`,
   `data/`, `art/`, `tools/`). The README lists controls and what to test.
 - Justin's art in use: PixelLab mannequin (player base body), village elder (Brom), warrior (gate
-  guard), knight (tower guard), and his grass, dirt, stone and water tiles. Walls, stairs, cliff
-  faces, trees and the chest are still placeholder.
+  guard), knight (tower guard), his grass, dirt, stone and water tiles, and a ChatGPT stock batch
+  (props, decor, chest, icons, brigand camp enemies; town buildings saved in `art/town/` for later).
+  Wall faces, stairs and cliff faces are still placeholder.
 - **Gear has no art right now.** The old blocky gear didn't fit the PixelLab body and was moved to
   `tools/old_placeholders/`. Gear still equips and adds stats. Real layers come from PixelLab's
   paper-doll mode on the same mannequin.

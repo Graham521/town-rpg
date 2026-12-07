@@ -23,11 +23,12 @@ inventory (I) so it shows on your character. Brom says something new afterwards.
 - **Run and jump**: hold Shift to run, Space to jump. A jump climbs one level onto a ledge, hill
   or rock (walls and towers still need stairs), and you can drop down off ledges.
 - **Whole-sprite NPCs**: Brom (your PixelLab village elder) by the gate, your PixelLab warrior beside the gate, and your PixelLab knight guarding the tower.
-- **Your art**: grass, dirt, stone and water tiles (a small pond to the south-east), and the PixelLab mannequin as the player. Gear has no art for now (see `art/README.md`).
+- **Your art**: grass, dirt, stone and water tiles (a small pond to the south-east), and the PixelLab mannequin as the player. Gear has no art on the character for now, but the inventory shows each item's icon (see `art/README.md`).
+- **ChatGPT stock art**: mixed pines, rocks, bushes, stumps, a new chest, torches and barrels by the gate, and a brigand camp to the south-west (brigand, dark knight captain, wolf). They just stand there until combat in step 3.
 - **Combat preview** (C): the camera pulls back and your movement range appears on the terrain,
   respecting heights. Real turn-based combat comes in step 3.
 
-Some art is still placeholder (walls, stairs, cliff faces, trees, chest). Swap any image by saving a new PNG with the
+Some art is still placeholder (wall faces, stairs, cliff faces). Swap any image by saving a new PNG with the
 same name: see `art/README.md`.
 
 ## How to play it

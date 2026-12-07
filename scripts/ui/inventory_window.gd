@@ -172,8 +172,11 @@ func _item_button(id: String, prefix: String, wide: bool) -> Button:
 	return b
 
 
-## The item's own layer, south-facing idle frame, cropped to where it has pixels.
+## The item's icon (art/ui/icons/) if it has one, else its own layer's south-facing idle frame.
 func _icon_for(id: String) -> Texture2D:
+	var icon := str(ItemDB.get_item(id).get("icon", ""))
+	if icon != "" and ResourceLoader.exists(icon):
+		return load(icon)
 	var path := str(ItemDB.get_item(id).get("art", ""))
 	if path == "" or not ResourceLoader.exists(path):
 		return null

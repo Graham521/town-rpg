@@ -33,20 +33,45 @@ def main(mp, out, doll=None):
     maxl = max(max(r) for r in H)
     img = Image.new("RGBA", (w * T, h * T + maxl * L), (8, 6, 10, 255))
     oy = maxl * L
-    pine = Image.open(os.path.join(ROOT, "art/props/pine.png"))
-    boulder = Image.open(os.path.join(ROOT, "art/props/boulder.png"))
+    def art(rel):
+        return Image.open(os.path.join(ROOT, rel)).convert("RGBA")
+    TREES = ["pine_variant_a", "pine_variant_b", "pine_variant_a", "pine_dead", "pine_variant_b"]
+    BOULDERS = ["boulder_variant", "rock_chunk"]
+    DECOR = ["rock_small", "bush", "rock_flat", "stump", "bush", "bones"]
+    fire = (16, 32)
+    story = [(23, 9), (21, 8), (30, 15), fire, (26, 6)]
     def whole(n):
         return Image.open(os.path.join(ROOT, "art/characters/whole", n)).crop((0, 0, 64, 64))
     items = []  # (sort_y, image, x, y)
-    for n, (cx, cy) in [("knight_anchor.png", (8, 4)), ("elder.png", (21, 8)), ("warrior.png", (26, 6))]:
-        items.append((cy * T + 16, whole(n), cx * T + 16 - 32, cy * T + 16 - 62 - H[cy][cx] * L))
+    def wholef(n, f):
+        return Image.open(os.path.join(ROOT, "art/characters/whole", n)).crop((f * 64, 0, f * 64 + 64, 64))
+    for n, (cx, cy), f in [("knight_anchor.png", (8, 4), 0), ("elder.png", (21, 8), 0), ("warrior.png", (26, 6), 0),
+                           ("brigand.png", (15, 31), 7), ("dark_knight_captain.png", (18, 32), 2), ("wolf.png", (16, 34), 4)]:
+        items.append((cy * T + 16, wholef(n, f), cx * T + 16 - 32, cy * T + 16 - 62 - H[cy][cx] * L))
+    def prop(rel, cx, cy):
+        im = art(rel)
+        items.append((cy * T + 28, im, cx * T + 16 - im.width // 2, cy * T + 28 - im.height + 4 - H[cy][cx] * L))
+    prop("art/props/campfire.png", *fire)
+    prop("art/props/ruined_pillar.png", 5, 24)
+    for rel, (cx, cy) in [("art/town/barrel.png", (19, 6)), ("art/town/crate.png", (18, 6)), ("art/town/barrel.png", (28, 6))]:
+        prop(rel, cx, cy)
+    for col in (21, 26):
+        im = art("art/town/torch_wall.png")
+        items.append((6 * T - 2, im, col * T + 16 - im.width // 2, 6 * T - 2 - im.height - 8))
     if doll:
         items.append((9 * T + 16, doll, 23 * T + 16 - 32, 9 * T + 16 - 62))
     for y in range(h):
         for x in range(w):
-            if K[y][x] in "tb":
-                im = pine if K[y][x] == "t" else boulder
-                items.append((y * T + 28, im, x * T + 16 - im.width // 2, y * T + 28 - im.height + 4 - H[y][x] * L))
+            hh = abs((x * 73856093) ^ (y * 19349663))
+            name_ = None
+            if K[y][x] == "t":
+                name_ = TREES[hh % len(TREES)]
+            elif K[y][x] == "b":
+                name_ = BOULDERS[hh % len(BOULDERS)]
+            elif K[y][x] == "g" and hh % 19 == 0 and not any(abs(x - a) <= 2 and abs(y - b) <= 2 for a, b in story):
+                name_ = DECOR[(hh // 19) % len(DECOR)]
+            if name_:
+                prop("art/props/%s.png" % name_, x, y)
     rows = [(y * T, "row", y) for y in range(h)]
     draw_list = sorted(rows + [(s, "item", i) for i, s in enumerate(it[0] for it in items)], key=lambda t: (t[0], t[1] != "row"))
     d = ImageDraw.Draw(img)
