@@ -16,6 +16,9 @@ var map: MapData
 var target: Player
 var combat_center := Vector2.ZERO
 var in_combat := false
+## Map editor: the camera goes where free_target is, ignores fog limits and can zoom all the way out.
+var free := false
+var free_target := Vector2.ZERO
 var _zoom_goal := EXPLORE_ZOOM
 var _zoom_now := EXPLORE_ZOOM
 var _before_overview := EXPLORE_ZOOM
@@ -28,6 +31,8 @@ func _ready() -> void:
 
 ## Smallest zoom allowed right now: the one where the explored area just fits.
 func min_zoom() -> float:
+	if free:
+		return ZOOM_STEPS[ZOOM_STEPS.size() - 1]
 	var r := map.explored_rect_px()
 	if r.size.x <= 0.0 or r.size.y <= 0.0:
 		return EXPLORE_ZOOM
@@ -81,6 +86,8 @@ func _closest_step(z: float) -> float:
 
 
 func _process(delta: float) -> void:
+	if map == null or target == null:
+		return
 	# never show more than the explored area allows
 	_zoom_goal = maxf(_zoom_goal, min_zoom())
 	_zoom_now = lerpf(_zoom_now, _zoom_goal, 1.0 - exp(-ZOOM_SPEED * delta))
@@ -88,6 +95,9 @@ func _process(delta: float) -> void:
 		_zoom_now = _zoom_goal
 	zoom = Vector2(_zoom_now, _zoom_now)
 
+	if free:
+		global_position = global_position.lerp(free_target, 1.0 - exp(-12.0 * delta))
+		return
 	var want: Vector2 = combat_center if in_combat else target.global_position + Vector2(0, -24 - target.lift)
 	# keep the view inside the explored area; centre on it if the view is bigger
 	var r := map.explored_rect_px()

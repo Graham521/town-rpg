@@ -1,15 +1,13 @@
 extends Node2D
-## Step 3, Home base (on top of Foundation + Explore): the map from res://maps/darkwood_edge.txt
-## with real height levels, the high-angle camera, fog, a paper-doll player who can run
-## and jump, the I inventory, the home base camp (town hall, tents, Brom, Garrick and Mara to
-## talk to) north of the wall, and a loot chest up on the ledge in the forest south of the gate.
+## Phase 1: the world is made of zones (res://zones/<id>/), each with a map and a list of things
+## standing on it, all editable in game with the map editor (F1). Villagers talk from text files
+## in res://dialogue/, and quests come from res://data/quests.json. See docs/editing-guide.md.
+## Underneath: height levels, the high-angle camera, fog, a paper-doll player who can run and
+## jump, the I inventory and a combat preview (C).
 
-const MAP_PATH := "res://maps/darkwood_edge.txt"
+const START_ZONE := "home_camp"
 const REVEAL_RADIUS := 7
-const START_CELL := Vector2i(25, 13)    # in the home base plaza
 const PREVIEW_STEPS := 4
-const BROM_CELL := Vector2i(22, 9)      # in front of the town hall
-const CHEST_CELL := Vector2i(30, 31)
 const TEST_GEAR_KEY := KEY_F2
 
 ## Starting outfit (slot -> item id). Edit freely.
@@ -18,6 +16,7 @@ const START_GEAR := {
 	"head": "messy_hair", "main_hand": "wooden_club", "off_hand": "", "cape": "",
 }
 
+var zone: ZoneData
 var map: MapData
 var terrain: Terrain
 var world: Node2D
@@ -25,74 +24,252 @@ var player: Player
 var cam: CameraRig
 var hud: Hud
 var inventory: InventoryWindow
+var state: GameState
+var runner: DialogueRunner
+var editor: MapEditor
 var gold := 0
-var chest_looted := false
 var _interact_target: Node = null
-## Props and NPCs with the cell they stand on; hidden until that cell is explored.
+## Zones visited this session, so exploring (and unsaved editor changes) stay when you come back.
+var _zones: Dictionary = {}
+var _maps: Dictionary = {}
+## Every node built from the zone (props, decor, characters, chests, exits).
+var _thing_nodes: Array[Node] = []
+## Props and characters with the cell they stand on; hidden until that cell is explored.
 var _hidden_things: Array = []
+var _exits: Dictionary = {}   # cell -> zone id
+var _traveling := false
 
 
 func _ready() -> void:
 	_setup_input()
 	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.04))
-	map = MapData.load_from_file(MAP_PATH)
+
+	state = GameState.new()
+	state.give_gold.connect(_on_give_gold)
+	state.give_item.connect(_on_give_item)
+	state.quest_started.connect(func(q: String): hud.toast("New quest: " + state.quest_name(q)); _update_tracker())
+	state.quest_step_done.connect(func(_q: String, _t: String): _update_tracker())
+	state.quest_finished.connect(func(q: String): hud.toast("Quest complete: " + state.quest_name(q)); _update_tracker())
+
+	cam = CameraRig.new()
+	add_child(cam)
+	hud = Hud.new()
+	add_child(hud)
+	hud.set_gold(gold)
+	inventory = InventoryWindow.new()
+	add_child(inventory)
+	inventory.closed.connect(func(): player.frozen = false)
+
+	runner = DialogueRunner.new()
+	runner.hud = hud
+	runner.state = state
+	add_child(runner)
+	runner.finished.connect(_on_dialogue_finished)
+	hud.on_choice_clicked = runner.click_choice
+
+	editor = MapEditor.new()
+	editor.main = self
+	add_child(editor)
+
+	enter_zone(START_ZONE, null)
+	_update_tracker()
+
+	# Scripted test runs only (see scripts/debug/autotest.gd); never in normal play.
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--autotest="):
+			var t: Node = load("res://scripts/debug/autotest.gd").new()
+			t.set("main", self)
+			add_child(t)
+
+
+# ---------------------------------------------------------------- zones
+func zone_data(zone_id: String) -> ZoneData:
+	if not _zones.has(zone_id):
+		_zones[zone_id] = ZoneData.load_zone(zone_id)
+	return _zones[zone_id]
+
+
+func zone_map(zone_id: String) -> MapData:
+	if not _maps.has(zone_id):
+		_maps[zone_id] = MapData.load_from_file(ZoneData.map_path(zone_id))
+	return _maps[zone_id]
+
+
+## Adds a zone made in the editor to this session's list.
+func register_zone(z: ZoneData, m: MapData) -> void:
+	_zones[z.id] = z
+	_maps[z.id] = m
+
+
+## Builds the zone and puts the player at `arrive` (a Vector2i), or at the zone's start if null.
+func enter_zone(zone_id: String, arrive) -> void:
+	if world != null:
+		if player != null and player.get_parent() == world:
+			world.remove_child(player)
+		_thing_nodes.clear()
+		world.queue_free()
+		terrain.queue_free()
+	zone = zone_data(zone_id)
+	map = zone_map(zone_id)
 
 	# Everything in "world" is drawn back to front by its Y position on the ground.
 	world = Node2D.new()
 	world.y_sort_enabled = true
 	add_child(world)
-
+	move_child(world, 0)
 	terrain = Terrain.new()
 	add_child(terrain)
 	terrain.setup(map, world)
-	_place_props()
+	build_things()
 
-	player = Player.new()
-	player.map = map
-	player.position = map.cell_center(START_CELL)
-	world.add_child(player)
-	for slot in START_GEAR.keys():
-		player.doll.equip(slot, START_GEAR[slot])
-	player.cell_changed.connect(_on_player_cell)
-	player.doll.equipment_changed.connect(_update_outfit)
-	_update_outfit()
-
-	_place_whole("res://art/characters/whole/knight_anchor.png", Vector2i(8, 20), 0)   # guard on the tower
-	_place_whole("res://art/characters/whole/warrior.png", Vector2i(26, 22), 0)   # guard beside the gate
-	_place_whole("res://art/characters/whole/spearman.png", Vector2i(20, 23), 0)  # second gate guard
-	_place_whole("res://art/characters/whole/archer.png", Vector2i(30, 20), 0)    # archer on the wall
-	_place_home_base()
-	_place_chest()
-	_place_enemies()
-
-	cam = CameraRig.new()
+	var c: Vector2i = zone.start if arrive == null else arrive
+	if player == null:
+		player = Player.new()
+		player.map = map
+		player.position = map.cell_center(c)
+		world.add_child(player)
+		for slot in START_GEAR.keys():
+			player.doll.equip(slot, START_GEAR[slot])
+		player.cell_changed.connect(_on_player_cell)
+		player.doll.equipment_changed.connect(_update_outfit)
+		player.doll.equipment_changed.connect(func(): hud.set_gear(player.doll.equipped))
+		hud.set_gear(player.doll.equipped)
+		inventory.doll = player.doll
+		_update_outfit()
+	else:
+		player.map = map
+		player.position = map.cell_center(c)
+		player.cell = c
+		player.lift = map.level_at(c) * MapData.LEVEL_PX
+		world.add_child(player)
 	cam.map = map
 	cam.target = player
-	add_child(cam)
-	cam.make_current()
-
-	hud = Hud.new()
-	add_child(hud)
-	player.doll.equipment_changed.connect(func(): hud.set_gear(player.doll.equipped))
-	hud.set_gear(player.doll.equipped)
-
-	hud.set_gold(gold)
-
-	inventory = InventoryWindow.new()
-	inventory.doll = player.doll
-	add_child(inventory)
-	inventory.closed.connect(func(): player.frozen = false)
-
-	map.explored_changed.connect(func(_a: int, _b: int): _update_hidden())
-	map.reveal(START_CELL, REVEAL_RADIUS)
+	if cam.in_combat:
+		_toggle_combat_preview()
+	if not map.explored_changed.is_connected(_on_explored):
+		map.explored_changed.connect(_on_explored)
+	map.reveal(c, REVEAL_RADIUS)
 	_update_hidden()
+	cam.make_current()
 	cam.snap_to_target()
+	hud.toast(zone.title)
 
 
+func _on_explored(_a: int, _b: int) -> void:
+	_update_hidden()
+
+
+## (Re)creates every prop, character, chest and exit from the zone's list. The map editor
+## calls this after each change.
+func build_things() -> void:
+	for n in _thing_nodes:
+		if is_instance_valid(n):
+			n.queue_free()
+	_thing_nodes.clear()
+	_hidden_things.clear()
+	_exits.clear()
+	map.clear_occupied()
+	_place_terrain_props()
+	for t in zone.things:
+		_spawn_thing(t)
+	_update_hidden()
+
+
+func _spawn_thing(t: Dictionary) -> void:
+	var c := ZoneData.cell_from(t.get("cell", [0, 0]))
+	if not map.in_bounds(c):
+		return
+	match str(t.get("type", "")):
+		"prop":
+			var s := _place_prop(str(t.get("art", "")), c)
+			if s and bool(t.get("wall_mount", false)):
+				# hung on the wall face, in front of the wall row
+				s.position.y = (c.y + 1) * MapData.TILE - 2
+				s.offset.y = -s.texture.get_height() - 8
+			if bool(t.get("blocks", true)):
+				for fc in ZoneData.footprint(t):
+					map.set_occupied(fc, true)
+		"figure":
+			_place_whole(str(t.get("art", "")), c, int(t.get("facing", 0)))
+		"npc":
+			var npc := Npc.new()
+			npc.npc_name = str(t.get("name", "Villager"))
+			npc.dialogue_id = str(t.get("dialogue", npc.npc_name.to_lower()))
+			npc.cell = c
+			npc.art_path = str(t.get("art", ""))
+			npc.facing = int(t.get("facing", 0))
+			npc.position = map.cell_center(c)
+			_add_thing(npc, c, true)
+			npc.set_lift(map.level_at(c) * MapData.LEVEL_PX)
+		"chest":
+			var chest := LootChest.new()
+			chest.cell = c
+			chest.chest_id = str(t.get("id", "chest_%d_%d" % [c.x, c.y]))
+			chest.gold = int(t.get("gold", 0))
+			for it in t.get("items", []):
+				chest.items.append(str(it))
+			chest.position = map.cell_center(c)
+			_add_thing(chest, c, true)
+			chest.set_lift(map.level_at(c) * MapData.LEVEL_PX)
+			if state.has_flag(chest.chest_id + "_opened"):
+				chest.set_opened()
+			chest.looted.connect(_on_chest_looted.bind(chest))
+		"exit":
+			var ex := ZoneExit.new()
+			ex.cell = c
+			ex.to_zone = str(t.get("to", ""))
+			ex.position = map.cell_center(c) + Vector2(0, -map.level_at(c) * MapData.LEVEL_PX)
+			_add_thing(ex, c, false)
+			_exits[c] = ex.to_zone
+
+
+func _add_thing(n: Node2D, c: Vector2i, blocks: bool) -> void:
+	world.add_child(n)
+	_thing_nodes.append(n)
+	_hidden_things.append([n, c])
+	if blocks:
+		map.set_occupied(c, true)
+
+
+func _travel(to_zone: String) -> void:
+	_traveling = false
+	if to_zone == "" or not FileAccess.file_exists(ZoneData.json_path(to_zone)) and not _zones.has(to_zone):
+		hud.toast("This exit leads to a zone that doesn't exist: " + to_zone)
+		return
+	var from := zone.id
+	var tz := zone_data(to_zone)
+	var tm := zone_map(to_zone)
+	enter_zone(to_zone, _arrival_cell(tz, tm, from))
+
+
+## Where you arrive: next to the exit in the new zone that leads back where you came from,
+## or the zone's start if there's none.
+func _arrival_cell(tz: ZoneData, tm: MapData, from_zone: String):
+	for t in tz.things:
+		if str(t.get("type", "")) == "exit" and str(t.get("to", "")) == from_zone:
+			var c := ZoneData.cell_from(t.get("cell", [0, 0]))
+			for d in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]:
+				var n: Vector2i = c + d
+				if tm.in_bounds(n) and not _is_exit_in(tz, n) and tz.thing_at(n) < 0 \
+						and tm.kind_at(n) not in [MapData.KIND_TREE, MapData.KIND_BOULDER, MapData.KIND_WATER]:
+					return n
+	return null
+
+
+func _is_exit_in(z: ZoneData, c: Vector2i) -> bool:
+	for t in z.things:
+		if str(t.get("type", "")) == "exit" and ZoneData.cell_from(t.get("cell", [0, 0])) == c:
+			return true
+	return false
+
+
+# ---------------------------------------------------------------- play
 func _process(_delta: float) -> void:
-	hud.set_info(player.cell, map.level_at(player.cell), map.kind_at(player.cell), cam.zoom.x)
+	if player == null:
+		return
+	hud.set_info(zone.title, player.cell, map.level_at(player.cell), map.kind_at(player.cell), cam.zoom.x)
 	_interact_target = null
-	if not hud.is_dialogue_open() and not inventory.visible:
+	if not runner.is_open() and not inventory.visible and not editor.active and not hud.is_quest_log_open():
 		_interact_target = _nearest_interactable()
 	hud.set_prompt("" if _interact_target == null else _interact_target.prompt_text())
 
@@ -102,6 +279,8 @@ func _nearest_interactable() -> Node:
 	if player.is_jumping():
 		return null
 	for n in get_tree().get_nodes_in_group("interactable"):
+		if n.is_queued_for_deletion():
+			continue
 		var c: Vector2i = n.cell
 		if not n.can_interact():
 			continue
@@ -115,23 +294,59 @@ func _on_player_cell(c: Vector2i) -> void:
 	map.reveal(c, REVEAL_RADIUS)
 	if cam.in_combat:
 		_show_range()
+	if _exits.has(c) and not editor.active and not _traveling:
+		_traveling = true
+		call_deferred("_travel", _exits[c])
+
+
+func talk(speaker: String, dialogue_id: String) -> void:
+	player.frozen = true
+	runner.start(speaker, dialogue_id)
+	if not runner.is_open():
+		player.frozen = false
+
+
+func _on_dialogue_finished() -> void:
+	player.frozen = false
+	_update_tracker()
+
+
+func _update_tracker() -> void:
+	var lines: Array[String] = []
+	for q in state.quests.keys():
+		if state.is_quest_active(q):
+			lines.append("%s: %s" % [state.quest_name(q), state.current_step_text(q)])
+	hud.set_tracker(lines)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if inventory.visible:
+	if editor.active or inventory.visible:
 		return
-	if hud.is_dialogue_open():
-		if event.is_action_pressed("interact") or event.is_action_pressed("jump"):
-			hud.advance_dialogue()
-			if not hud.is_dialogue_open():
-				player.frozen = false
+	if runner.is_open():
+		runner.handle_input(event)
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var key := (event as InputEventKey).keycode
+		if key == KEY_Q:
+			hud.toggle_quest_log(state)
+			player.frozen = hud.is_quest_log_open()
 			get_viewport().set_input_as_handled()
+			return
+		if hud.is_quest_log_open():
+			if key == KEY_ESCAPE:
+				hud.toggle_quest_log(state)
+				player.frozen = false
+			return
+		if key == KEY_F1:
+			editor.open()
+			get_viewport().set_input_as_handled()
+			return
+	if hud.is_quest_log_open():
 		return
 	if event.is_action_pressed("interact"):
 		if _interact_target != null:
 			_interact_target.interact(self)
-			if hud.is_dialogue_open():
-				player.frozen = true
 		get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.pressed:
@@ -159,7 +374,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 ## Combat preview: the camera pulls back around you and your move range appears
-## on the terrain (respecting heights, stairs and blocked cells). Real combat is step 3.
+## on the terrain (respecting heights, stairs and blocked cells). Real combat is Phase 2.
 func _toggle_combat_preview() -> void:
 	if cam.in_combat:
 		cam.exit_combat()
@@ -175,104 +390,48 @@ func _show_range() -> void:
 	terrain.redraw_all()
 
 
-## The home base: a town hall, tents round a fire, and 3 villagers you can talk to.
-## Layout lives in maps/darkwood_edge.txt rows 0-19 (the plaza is the dirt square).
-const TOWN_HALL_CELL := Vector2i(24, 7)    # bottom-centre of the building
-const TOWN_FIRE := Vector2i(24, 11)
-const TENTS := [Vector2i(13, 10), Vector2i(35, 10), Vector2i(13, 15), Vector2i(35, 15)]
-const SMITH_CELL := Vector2i(29, 12)
-const MARA_CELL := Vector2i(19, 12)
-
-
-func _place_home_base() -> void:
-	# Town hall: block its footprint (and the cells hidden behind it).
-	_place_prop("res://art/placeholder/buildings/town_hall.png", TOWN_HALL_CELL)
-	for y in range(TOWN_HALL_CELL.y - 4, TOWN_HALL_CELL.y + 1):
-		for x in range(TOWN_HALL_CELL.x - 3, TOWN_HALL_CELL.x + 4):
-			map.set_occupied(Vector2i(x, y), true)
-	for i in range(TENTS.size()):
-		var c: Vector2i = TENTS[i]
-		_place_prop("res://art/placeholder/buildings/%s.png" % ("tent" if i % 2 == 0 else "tent_dark"), c)
-		for dy in [-1, 0]:
-			for dx in [-1, 0, 1]:
-				map.set_occupied(c + Vector2i(dx, dy), true)
-	for pr in [["res://art/props/campfire.png", TOWN_FIRE], ["res://art/town/well.png", Vector2i(20, 9)],
-			["res://art/placeholder/props/anvil.png", SMITH_CELL + Vector2i(1, 0)],
-			["res://art/town/barrel.png", Vector2i(16, 12)], ["res://art/town/crate.png", Vector2i(32, 12)]]:
-		if _place_prop(pr[0], pr[1]):
-			map.set_occupied(pr[1], true)
-
-	_place_npc("Brom", "res://art/characters/whole/elder.png", BROM_CELL, 0, [
-		"Ah, you're up. Good. Welcome to what passes for a town.",
-		"One hall, a few tents and the three of us. It's a start.",
-		"Leave the chopping and the mining to the workers, once we have some. Out there is your job.",
-		"Old Tomas stashed a chest up on the ridge, out the south gate and east of the path. Take whatever's inside.",
-		"No stairs up there, mind. You'll have to find the ramp, or jump.",
-	], [
-		"Found the chest, did you? That sword's seen better days.",
-		"Garrick can fix it up, once he has a proper forge. For now, stay sharp.",
-	])
-	_place_npc("Garrick", "res://art/characters/whole/blacksmith.png", SMITH_CELL, 2, [
-		"Garrick. I was the smith in the old town, before... well.",
-		"An anvil and a fire, that's all I've got. Bring me iron and a roof and I'll make you real gear.",
-	], [
-		"That rusty thing? Keep it oiled. I'll do better when the forge is built.",
-	])
-	_place_npc("Mara", "res://art/characters/whole/woman_villager.png", MARA_CELL, 6, [
-		"Hello! I'm Mara. I keep the stores and count the sacks.",
-		"Food for a week, maybe two. Wood and stone we've barely got.",
-		"Brom says more people will come once the walls look safe.",
-	], [])
-
-
-func _place_npc(npc_name: String, art: String, c: Vector2i, facing: int, lines: Array,
-		after: Array) -> Npc:
-	var npc := Npc.new()
-	npc.npc_name = npc_name
-	npc.cell = c
-	npc.art_path = art
-	npc.facing = facing
-	npc.position = map.cell_center(c)
-	npc.lines.assign(lines)
-	npc.lines_after_chest.assign(after)
-	world.add_child(npc)
-	npc.set_lift(map.level_at(c) * MapData.LEVEL_PX)
-	map.set_occupied(c, true)
-	_hidden_things.append([npc, c])
-	return npc
-
-
-func _place_chest() -> void:
-	var chest := LootChest.new()
-	chest.cell = CHEST_CELL
-	chest.gold = 25
-	chest.items = ["rusty_sword"]
-	chest.position = map.cell_center(CHEST_CELL)
-	world.add_child(chest)
-	chest.set_lift(map.level_at(CHEST_CELL) * MapData.LEVEL_PX)
-	chest.looted.connect(_on_chest_looted)
-	map.set_occupied(CHEST_CELL, true)
-	_hidden_things.append([chest, CHEST_CELL])
-
-
-func _on_chest_looted(found_gold: int, items: Array[String]) -> void:
-	chest_looted = true
-	gold += found_gold
-	hud.set_gold(gold)
+func _on_chest_looted(found_gold: int, items: Array[String], chest: LootChest) -> void:
 	var parts: Array[String] = []
-	var delay := 0.0
 	if found_gold > 0:
 		parts.append("%d Gold" % found_gold)
-		_float_text("+%d Gold" % found_gold, Color8(240, 200, 90), delay)
-		delay += 0.35
 	for id in items:
-		inventory.bag.append(id)
-		var item_name := str(ItemDB.get_item(id).get("name", id))
-		parts.append("a " + item_name)
-		_float_text(item_name, ItemDB.rarity_color(id), delay)
-		delay += 0.35
-	hud.show_dialogue("Chest", ["You found " + " and ".join(parts) + ".", "Press I to open your inventory and equip it."])
+		parts.append("a " + str(ItemDB.get_item(id).get("name", id)))
+	if found_gold > 0:
+		_on_give_gold(found_gold)
+	for id in items:
+		_on_give_item(id)
 	player.frozen = true
+	var lines: Array = ["You found " + " and ".join(parts) + "." if not parts.is_empty() else "It's empty."]
+	if not items.is_empty():
+		lines.append("Press I to open your inventory and equip it.")
+	runner.say_lines("Chest", lines)
+	state.set_flag(chest.chest_id + "_opened")
+
+
+var _float_delay := 0.0
+var _float_reset_frame := -1
+
+
+func _on_give_gold(amount: int) -> void:
+	gold += amount
+	hud.set_gold(gold)
+	_float_text("+%d Gold" % amount, Color8(240, 200, 90), _next_float_delay())
+
+
+func _on_give_item(id: String) -> void:
+	inventory.bag.append(id)
+	_float_text(str(ItemDB.get_item(id).get("name", id)), ItemDB.rarity_color(id), _next_float_delay())
+
+
+## Several pickups in the same moment rise one after another.
+func _next_float_delay() -> float:
+	var f := Engine.get_process_frames()
+	if f != _float_reset_frame:
+		_float_reset_frame = f
+		_float_delay = 0.0
+	else:
+		_float_delay += 0.35
+	return _float_delay
 
 
 ## Pickup text that rises from the player and fades.
@@ -310,9 +469,10 @@ func _give_test_gear() -> void:
 	_float_text("Test gear added", Color(0.8, 0.8, 1.0), 0.0)
 
 
+
 ## Trees and boulders come from the map's t and b cells (a mix of pine art). Small decor
 ## (rocks, bushes, stumps, bones) is scattered on grass by a fixed pattern, so it's the same
-## every run. Stumps block; the rest you can walk over.
+## every run, if the zone has random decor on. Stumps block; the rest you can walk over.
 const TREE_ART := ["res://art/props/pine_variant_a.png", "res://art/props/pine_variant_b.png",
 		"res://art/props/pine_variant_a.png", "res://art/props/pine_dead.png", "res://art/props/pine_variant_b.png",
 		"res://art/placeholder/nature/oak.png"]
@@ -322,10 +482,9 @@ const DECOR_ART := ["res://art/props/rock_small.png", "res://art/props/bush.png"
 		"res://art/placeholder/nature/flowers.png", "res://art/placeholder/nature/mushrooms.png",
 		"res://art/placeholder/nature/tall_grass.png", "res://art/placeholder/nature/log.png"]
 const DECOR_EVERY := 19      # about one grass cell in this many gets decor
-const CAMP_FIRE := Vector2i(16, 48)
 
 
-func _place_props() -> void:
+func _place_terrain_props() -> void:
 	for y in range(map.height):
 		for x in range(map.width):
 			var c := Vector2i(x, y)
@@ -336,43 +495,12 @@ func _place_props() -> void:
 				path = TREE_ART[h % TREE_ART.size()]
 			elif k == MapData.KIND_BOULDER:
 				path = BOULDER_ART[h % BOULDER_ART.size()]
-			elif k == MapData.KIND_GRASS and h % DECOR_EVERY == 0 and not _near_story_spot(c):
+			elif k == MapData.KIND_GRASS and zone.random_decor and h % DECOR_EVERY == 0 and zone.is_decor_free(c):
 				path = DECOR_ART[(h / DECOR_EVERY) % DECOR_ART.size()]
 				if path.ends_with("stump.png"):
 					map.set_occupied(c, true)
 			if path != "":
 				_place_prop(path, c)
-	# Torches on the wall either side of the gate, a few barrels and crates, and a brigand camp
-	# in the south-west (they just stand there until combat arrives in step 3).
-	for col in [21, 26]:
-		var t := _place_prop("res://art/town/torch_wall.png", Vector2i(col, 21))
-		if t:
-			t.position.y = 22 * MapData.TILE - 2   # on the wall face, in front of the wall row
-			t.offset.y = -t.texture.get_height() - 8
-	for pr in [["res://art/town/barrel.png", Vector2i(19, 22)], ["res://art/town/crate.png", Vector2i(18, 22)],
-			["res://art/town/barrel.png", Vector2i(28, 22)]]:
-		if _place_prop(pr[0], pr[1]):
-			map.set_occupied(pr[1], true)
-	if _place_prop("res://art/props/campfire.png", CAMP_FIRE):
-		map.set_occupied(CAMP_FIRE, true)
-	_place_prop("res://art/props/ruined_pillar.png", Vector2i(5, 40))
-	map.set_occupied(Vector2i(5, 40), true)
-	# ChatGPT placeholder sheet extras
-	for pr in [["res://art/placeholder/props/signpost.png", Vector2i(28, 26)],
-			["res://art/placeholder/props/cart.png", Vector2i(19, 46)],
-			["res://art/placeholder/props/gravestone.png", Vector2i(6, 41)]]:
-		if _place_prop(pr[0], pr[1]):
-			map.set_occupied(pr[1], true)
-
-
-func _near_story_spot(c: Vector2i) -> bool:
-	if c.y <= 19 and c.x >= 12 and c.x <= 36:
-		return true   # keep the home base clear of random decor
-	for spot in [START_CELL, BROM_CELL, CHEST_CELL, CAMP_FIRE, Vector2i(26, 22), Vector2i(28, 26),
-			Vector2i(6, 41), Vector2i(38, 44)]:
-		if absi(c.x - spot.x) <= 2 and absi(c.y - spot.y) <= 2:
-			return true
-	return false
 
 
 ## A prop standing on cell c, bottom of the image on the ground. Hidden until explored.
@@ -386,19 +514,25 @@ func _place_prop(path: String, c: Vector2i) -> Sprite2D:
 	s.centered = false
 	s.offset = Vector2(-tex.get_width() / 2.0, -tex.get_height() + 4 - map.level_at(c) * MapData.LEVEL_PX)
 	s.position = map.cell_center(c) + Vector2(0, MapData.TILE / 2.0 - 4)
-	world.add_child(s)
-	_hidden_things.append([s, c])
+	_add_thing(s, c, false)
 	return s
 
 
-func _place_enemies() -> void:
-	_place_whole("res://art/characters/whole/brigand.png", CAMP_FIRE + Vector2i(-1, -1), 7)
-	_place_whole("res://art/characters/whole/dark_knight_captain.png", CAMP_FIRE + Vector2i(2, 0), 2)
-	_place_whole("res://art/characters/whole/wolf.png", CAMP_FIRE + Vector2i(0, 2), 4)
-	_place_whole("res://art/characters/whole/brigand_archer.png", CAMP_FIRE + Vector2i(-2, -1), 6)
-	_place_whole("res://art/characters/whole/bandit_torch.png", CAMP_FIRE + Vector2i(1, -2), 0)
-	_place_whole("res://art/characters/whole/skeleton.png", Vector2i(5, 42), 0)    # by the ruined pillar
-	_place_whole("res://art/characters/whole/giant_rat.png", Vector2i(38, 44), 2)  # by the pond
+func _place_whole(path: String, c: Vector2i, facing: int) -> WholeSprite:
+	var w := WholeSprite.new()
+	w.art_path = path
+	w.facing = facing
+	w.position = map.cell_center(c)
+	_add_thing(w, c, true)
+	w.set_lift(map.level_at(c) * MapData.LEVEL_PX)
+	return w
+
+
+func _update_hidden() -> void:
+	for pair in _hidden_things:
+		var node: Node2D = pair[0]
+		if is_instance_valid(node):
+			node.visible = map.is_explored(pair[1])
 
 
 ## Placeholder looks until real paper-doll gear exists: the player wears a whole ChatGPT outfit
@@ -417,24 +551,6 @@ func _update_outfit() -> void:
 	var path: String = OUTFITS.get(chest, DEFAULT_OUTFIT)
 	if player.doll.outfit_path != path:
 		player.doll.set_outfit(path)
-
-
-func _place_whole(path: String, c: Vector2i, facing: int) -> WholeSprite:
-	var w := WholeSprite.new()
-	w.art_path = path
-	w.facing = facing
-	w.position = map.cell_center(c)
-	world.add_child(w)
-	w.set_lift(map.level_at(c) * MapData.LEVEL_PX)
-	map.set_occupied(c, true)
-	_hidden_things.append([w, c])
-	return w
-
-
-func _update_hidden() -> void:
-	for pair in _hidden_things:
-		var node: Node2D = pair[0]
-		node.visible = map.is_explored(pair[1])
 
 
 func _setup_input() -> void:
