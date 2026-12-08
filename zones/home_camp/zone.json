@@ -1,0 +1,346 @@
+{
+  "name": "Home Camp",
+  "start": [
+    25,
+    13
+  ],
+  "random_decor": true,
+  "no_decor": [
+    [
+      12,
+      0,
+      25,
+      20
+    ]
+  ],
+  "things": [
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/buildings/town_hall.png",
+      "cell": [
+        24,
+        7
+      ],
+      "size": [
+        7,
+        5
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/buildings/tent.png",
+      "cell": [
+        13,
+        10
+      ],
+      "size": [
+        3,
+        2
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/buildings/tent_dark.png",
+      "cell": [
+        35,
+        10
+      ],
+      "size": [
+        3,
+        2
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/buildings/tent.png",
+      "cell": [
+        13,
+        15
+      ],
+      "size": [
+        3,
+        2
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/buildings/tent_dark.png",
+      "cell": [
+        35,
+        15
+      ],
+      "size": [
+        3,
+        2
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/campfire.png",
+      "cell": [
+        24,
+        11
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/well.png",
+      "cell": [
+        20,
+        9
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/anvil.png",
+      "cell": [
+        30,
+        12
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/barrel.png",
+      "cell": [
+        16,
+        12
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/crate.png",
+      "cell": [
+        32,
+        12
+      ]
+    },
+    {
+      "type": "npc",
+      "name": "Brom",
+      "art": "res://art/characters/whole/elder.png",
+      "cell": [
+        22,
+        9
+      ],
+      "facing": 0,
+      "dialogue": "brom"
+    },
+    {
+      "type": "npc",
+      "name": "Garrick",
+      "art": "res://art/characters/whole/blacksmith.png",
+      "cell": [
+        29,
+        12
+      ],
+      "facing": 2,
+      "dialogue": "garrick"
+    },
+    {
+      "type": "npc",
+      "name": "Mara",
+      "art": "res://art/characters/whole/woman_villager.png",
+      "cell": [
+        19,
+        12
+      ],
+      "facing": 6,
+      "dialogue": "mara"
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/torch_wall.png",
+      "cell": [
+        21,
+        21
+      ],
+      "blocks": false,
+      "wall_mount": true
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/torch_wall.png",
+      "cell": [
+        26,
+        21
+      ],
+      "blocks": false,
+      "wall_mount": true
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/barrel.png",
+      "cell": [
+        19,
+        22
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/crate.png",
+      "cell": [
+        18,
+        22
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/barrel.png",
+      "cell": [
+        28,
+        22
+      ]
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/knight_anchor.png",
+      "cell": [
+        8,
+        20
+      ],
+      "facing": 0
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/warrior.png",
+      "cell": [
+        26,
+        22
+      ],
+      "facing": 0
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/spearman.png",
+      "cell": [
+        20,
+        23
+      ],
+      "facing": 0
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/archer.png",
+      "cell": [
+        30,
+        20
+      ],
+      "facing": 0
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/signpost.png",
+      "cell": [
+        28,
+        26
+      ]
+    },
+    {
+      "type": "chest",
+      "id": "ridge_chest",
+      "cell": [
+        30,
+        31
+      ],
+      "gold": 25,
+      "items": [
+        "rusty_sword"
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/ruined_pillar.png",
+      "cell": [
+        5,
+        40
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/gravestone.png",
+      "cell": [
+        6,
+        41
+      ]
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/skeleton.png",
+      "cell": [
+        5,
+        42
+      ],
+      "facing": 0
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/giant_rat.png",
+      "cell": [
+        38,
+        44
+      ],
+      "facing": 2
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/cart.png",
+      "cell": [
+        19,
+        46
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/campfire.png",
+      "cell": [
+        16,
+        48
+      ]
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/brigand.png",
+      "cell": [
+        15,
+        47
+      ],
+      "facing": 7
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/dark_knight_captain.png",
+      "cell": [
+        18,
+        48
+      ],
+      "facing": 2
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/wolf.png",
+      "cell": [
+        16,
+        50
+      ],
+      "facing": 4
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/brigand_archer.png",
+      "cell": [
+        14,
+        47
+      ],
+      "facing": 6
+    },
+    {
+      "type": "figure",
+      "art": "res://art/characters/whole/bandit_torch.png",
+      "cell": [
+        17,
+        46
+      ],
+      "facing": 0
+    }
+  ]
+}

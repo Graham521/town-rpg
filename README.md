@@ -3,9 +3,32 @@
 A top-down town RPG made in Godot 4.7. Start with [CLAUDE.md](CLAUDE.md) for the build order,
 status and working rules, and [art/README.md](art/README.md) for how art goes in.
 
-## Current prototype: Step 3, Home base
+## Current prototype: Phase 1, make it yours to edit
 
-Steps 1 to 3 of the 14-step build order in the Game Design Document (combat moved to step 4).
+**Phase 1** turns the world into files you can change yourself (full how-to:
+[docs/editing-guide.md](docs/editing-guide.md)):
+
+- **Map editor (F1):** paint ground and height, place buildings, props, characters, talking
+  villagers, chests and exits, move the start point, undo, and save. Run the game from the Godot
+  editor (F5) so saving works.
+- **Zones:** each area is a folder in `zones/`. Make new zones in the editor and link them with
+  exits. The camp and forest are the `home_camp` zone.
+- **Dialogue files:** Brom, Garrick and Mara talk from `dialogue/brom.txt`, `garrick.txt` and
+  `mara.txt`, with choices. Lines marked (Placeholder) are yours to rewrite.
+- **Quests (Q):** two starter quests, from Brom (the chest on the ridge) and Mara (ask Garrick
+  about iron). The quest log is on Q, and the current step shows top left.
+
+**To test Phase 1:**
+
+1. Talk to Brom and pick "What do you need from me?" to get the chest quest. Find the chest, then
+   go back to Brom for 10 gold.
+2. Talk to Mara, offer to help, ask Garrick, and report back to her.
+3. Edit a line in `dialogue/mara.txt`, run again, and hear it.
+4. Press F1, paint some ground, raise a hill, place a villager, press Ctrl+S. A new
+   `dialogue/<name>.txt` appears for them.
+5. Click New zone, make a small zone, place an Exit to `home_camp`, save, switch back to
+   `home_camp`, place an Exit to your new zone, save, press F1 and walk onto it.
+
 
 **Step 3, Home base:** you start in the camp north of the town wall: a **town hall**, four
 **tents** around a fire, a well, and **3 villagers you can talk to** (E): **Brom** the elder in
@@ -52,7 +75,9 @@ same name: see `art/README.md`.
 | WASD or arrow keys | Move (8 directions) |
 | Shift (hold) | Run |
 | Space | Jump |
-| E | Talk, open chests. E or Space moves dialogue on |
+| E | Talk, open chests. E or Space moves dialogue on. W/S then E (or 1-9, or a click) picks a choice |
+| Q | Quest log |
+| F1 | Map editor on and off (see docs/editing-guide.md) |
 | I | Inventory: click a bag item to equip it, click an equipped item to take it off. I or Esc closes |
 | F2 | Testing only: put one of every gear item in your bag |
 | Mouse wheel, or - and = | Zoom out and in |
@@ -103,7 +128,9 @@ Tell me anything that looks or feels wrong, plus any red errors in Godot's Outpu
 
 | File | What it does |
 |---|---|
-| `maps/darkwood_edge.txt` | The map: a height grid and a kind grid (grass, path, rock, wall, stairs, tree, boulder). Edit it to change the map |
+| `zones/home_camp/` | The starting zone: `map.txt` (height and kind grids) and `zone.json` (everything placed on it). Edit with the map editor (F1) |
+| `dialogue/` | What each villager says, one file each |
+| `data/quests.json` | Quests and their steps |
 | `data/items.json` | Every gear piece: name, slot, rarity, stats and which image it uses |
 | `scripts/main.gd` | Builds the scene, starting gear, controls |
 | `scripts/world/map_data.gd` | Loads the map; the height rule (`can_step`), fog, movement range |

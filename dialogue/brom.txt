@@ -1,0 +1,55 @@
+# Brom, the camp elder. Stands in front of the town hall.
+# How this file works (edit freely, then run the game again; no code needed):
+#   [start]                 where a conversation begins
+#   [start ? some_flag]     a start used only when the condition is true. The game picks the
+#                           FIRST [start] whose condition is true, top to bottom, so special cases go first.
+#   [other_name]            any other part of the conversation, reached by a choice or ->
+#   Name: text              a line said by Name. A line with no "Name:" is said by the person you talk to.
+#   > Choice text -> part   a choice for the player, and the part it leads to (-> end closes the talk)
+#   > Choice {condition} -> part   a choice that only shows when the condition is true
+#   -> part                 jump straight to another part
+#   @set flag  @clear flag  @quest start quest_id  @give item_id  @gold 10
+#
+# Conditions: flag, !flag (not set), a & b (both), quest:id (in progress), done:id (finished).
+# Automatic flags: talked_<file name> after you first talk to someone, <chest id>_opened for chests
+# (the chest on the ridge is ridge_chest, so its flag is ridge_chest_opened).
+# Lines marked (Placeholder) are yours to rewrite.
+
+[start ? ridge_chest_opened & quest:ridge_chest]
+Found the chest, did you? That sword's seen better days.
+Garrick can fix it up, once he has a proper forge. Here, for your trouble.
+@set ridge_reported
+> Thanks. -> end
+
+[start ? done:ridge_chest]
+(Placeholder) Stay sharp out there. The brigands by the old camp won't stay quiet forever.
+> What's next for the camp? -> plans
+> Goodbye. -> end
+
+[start ? talked_brom]
+Back already? The chest is out the south gate, up on the ridge east of the path.
+> Remind me who you are. -> who
+> Goodbye. -> end
+
+[start]
+Ah, you're up. Good. Welcome to what passes for a town.
+One hall, a few tents and the three of us. It's a start.
+> Who are you? -> who
+> What do you need from me? -> job
+> Goodbye. -> end
+
+[who]
+(Placeholder) Brom. I led the old town council, before the war took the town.
+Now I lead a fire, three tents and a lot of worry.
+-> start
+
+[job]
+Leave the chopping and the mining to the workers, once we have some. Out there is your job.
+Old Tomas stashed a chest up on the ridge, out the south gate and east of the path. Bring back whatever's inside.
+No stairs up there, mind. You'll have to find the ramp, or jump.
+@quest start ridge_chest
+> I'll find it. -> end
+
+[plans]
+(Placeholder) Walls first, then a proper forge for Garrick. Write the camp's next goal here.
+-> end

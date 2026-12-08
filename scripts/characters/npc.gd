@@ -1,13 +1,12 @@
 class_name Npc
 extends WholeSprite
 ## A villager you can talk to: stand next to them on the same level and press E.
+## What they say lives in res://dialogue/<dialogue_id>.txt (see docs/editing-guide.md).
 ## Interactables share three functions (see main.gd): can_interact, prompt_text, interact.
 
 var npc_name := "Villager"
 var cell := Vector2i.ZERO
-## Lines before the chest is looted, and after.
-var lines: Array[String] = []
-var lines_after_chest: Array[String] = []
+var dialogue_id := ""
 
 
 func _ready() -> void:
@@ -27,10 +26,7 @@ func interact(main: Node) -> void:
 	var to_player: Vector2 = main.player.global_position - global_position
 	if to_player.length() > 0.1:
 		set_facing(Npc.facing_for(to_player))
-	var said: Array[String] = lines
-	if main.chest_looted and not lines_after_chest.is_empty():
-		said = lines_after_chest
-	main.hud.show_dialogue(npc_name, said)
+	main.talk(npc_name, dialogue_id)
 
 
 ## Facing column (S, SW, W, NW, N, NE, E, SE) for a direction.

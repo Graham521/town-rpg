@@ -1,6 +1,6 @@
 """Renders a map file the way the game draws it (same row-by-row height rules),
 so map and art changes can be checked without opening Godot.
-  python3 tools/preview_map.py maps/darkwood_edge.txt out.png
+  python3 tools/preview_map.py zones/home_camp/map.txt out.png
 """
 import os, sys
 from PIL import Image, ImageDraw

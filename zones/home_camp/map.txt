@@ -1,4 +1,4 @@
-# Darkwood Edge: the home base camp (rows 0-19) inside the north wall, and the forest south of it.
+# Home Camp: the starting camp (rows 0-19) inside the north wall, and the Darkwood forest south of it.
 # Two grids of the same size. [height] digits 0-9 = height level of each cell.
 # [kind]: g grass, d dirt, r rock, w wall/tower stone, s stairs or ramp (lets you step up or down one level),
 #         t tree (blocks), b boulder (blocks), ~ water (blocks). Edit these and rerun the game.

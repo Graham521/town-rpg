@@ -6,6 +6,8 @@ extends Node2D
 signal looted(gold: int, items: Array[String])
 
 var cell := Vector2i.ZERO
+## Name used for its flag: "<chest_id>_opened" is set when it's opened.
+var chest_id := ""
 var gold := 0
 var items: Array[String] = []
 var opened := false
@@ -44,7 +46,11 @@ func prompt_text() -> String:
 func interact(_main: Node) -> void:
 	if opened:
 		return
-	opened = true
-	if _sprite.texture:
-		_sprite.frame = 1
+	set_opened()
 	looted.emit(gold, items)
+
+
+func set_opened() -> void:
+	opened = true
+	if _sprite and _sprite.texture:
+		_sprite.frame = 1

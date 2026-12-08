@@ -4,7 +4,7 @@ extends RefCounted
 ## Movement, drawing, the camera and (later) combat all read heights from here,
 ## so height is part of the map from the start, not an add-on.
 ##
-## Map files live in res://maps/ as two text grids, [height] and [kind].
+## Map files live in res://zones/<id>/map.txt as two text grids, [height] and [kind].
 
 signal explored_changed(rows_from: int, rows_to: int)
 
@@ -31,6 +31,105 @@ var _occupied: Dictionary = {}
 ## Bounds of everything explored so far, in cells (inclusive). Empty until something is revealed.
 var explored_min := Vector2i(1 << 20, 1 << 20)
 var explored_max := Vector2i(-1, -1)
+
+
+## A flat grass map, for new zones.
+static func make_blank(w: int, h: int) -> MapData:
+	var m := MapData.new()
+	m.width = w
+	m.height = h
+	m._heights.resize(w * h)
+	m._kinds.resize(w * h)
+	m._explored.resize(w * h)
+	for i in range(w * h):
+		m._heights[i] = 0
+		m._kinds[i] = KIND_GRASS
+		m._explored[i] = 0
+	return m
+
+
+## Writes the map back out in the same two-grid text format it was loaded from.
+func save_to_file(path: String, title: String) -> Error:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		return FileAccess.get_open_error()
+	f.store_line("# %s. Saved by the map editor (F1 in game). You can also edit it by hand." % title)
+	f.store_line("# Two grids of the same size. [height] digits 0-9 = height level of each cell.")
+	f.store_line("# [kind]: g grass, d dirt, r rock, w wall/tower stone, s stairs or ramp (lets you step up or down one level),")
+	f.store_line("#         t tree (blocks), b boulder (blocks), ~ water (blocks).")
+	f.store_line("[height]")
+	for y in range(height):
+		var row := ""
+		for x in range(width):
+			row += str(_heights[y * width + x])
+		f.store_line(row)
+	f.store_line("[kind]")
+	for y in range(height):
+		var row := ""
+		for x in range(width):
+			row += _kinds[y * width + x]
+		f.store_line(row)
+	f.close()
+	return OK
+
+
+func set_level(c: Vector2i, lvl: int) -> void:
+	if in_bounds(c):
+		_heights[c.y * width + c.x] = clampi(lvl, 0, 9)
+		max_level = maxi(max_level, clampi(lvl, 0, 9))
+
+
+func set_kind(c: Vector2i, k: String) -> void:
+	if in_bounds(c):
+		_kinds[c.y * width + c.x] = k
+
+
+func clear_occupied() -> void:
+	_occupied.clear()
+
+
+## Everything visible at once (used by the map editor).
+func reveal_all() -> void:
+	for i in range(_explored.size()):
+		_explored[i] = 1
+	explored_min = Vector2i.ZERO
+	explored_max = Vector2i(width - 1, height - 1)
+	explored_changed.emit(0, height - 1)
+
+
+## Fog of war, saved while the editor shows everything and put back afterwards.
+func save_fog() -> Array:
+	return [_explored.duplicate(), explored_min, explored_max]
+
+
+func load_fog(fog: Array) -> void:
+	_explored = fog[0].duplicate()
+	explored_min = fog[1]
+	explored_max = fog[2]
+	explored_changed.emit(0, height - 1)
+
+
+## Snapshot for undo: heights and kinds.
+func snapshot() -> Array:
+	return [_heights.duplicate(), _kinds.duplicate()]
+
+
+func restore(snap: Array) -> void:
+	_heights = snap[0].duplicate()
+	_kinds = snap[1].duplicate()
+	max_level = 0
+	for v in _heights:
+		max_level = maxi(max_level, v)
+
+
+## The cell drawn under a screen point, taking raised cells into account
+## (a raised cell is drawn higher up, so it is checked first).
+func cell_at_screen(p: Vector2) -> Vector2i:
+	for lvl in range(max_level, -1, -1):
+		var c := cell_of(p + Vector2(0, lvl * LEVEL_PX))
+		if in_bounds(c) and level_at(c) == lvl:
+			return c
+	return cell_of(p)
 
 
 static func load_from_file(path: String) -> MapData:
