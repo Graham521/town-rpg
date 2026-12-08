@@ -38,32 +38,42 @@ def main(mp, out, doll=None):
     TREES = ["props/pine_variant_a", "props/pine_variant_b", "props/pine_variant_a", "props/pine_dead", "props/pine_variant_b", "placeholder/nature/oak"]
     BOULDERS = ["props/boulder_variant", "props/rock_chunk"]
     DECOR = ["props/rock_small", "props/bush", "props/rock_flat", "props/stump", "props/bush", "props/bones", "placeholder/nature/flowers", "placeholder/nature/mushrooms", "placeholder/nature/tall_grass", "placeholder/nature/log"]
-    fire = (16, 32)
-    story = [(23, 9), (21, 8), (30, 15), fire, (26, 6), (28, 10), (19, 10), (27, 12), (6, 25), (38, 28)]
+    fire = (16, 48)
+    story = [(23, 25), (21, 24), (30, 31), fire, (26, 22), (28, 26), (19, 26), (27, 28), (6, 41), (38, 44)]
     def whole(n):
         return Image.open(os.path.join(ROOT, "art/characters/whole", n)).crop((0, 0, 64, 64))
     items = []  # (sort_y, image, x, y)
     def wholef(n, f):
         return Image.open(os.path.join(ROOT, "art/characters/whole", n)).crop((f * 64, 0, f * 64 + 64, 64))
-    for n, (cx, cy), f in [("knight_anchor.png", (8, 4), 0), ("elder.png", (21, 8), 0), ("warrior.png", (26, 6), 0),
-                           ("brigand.png", (15, 31), 7), ("dark_knight_captain.png", (18, 32), 2), ("wolf.png", (16, 34), 4),
-                           ("brigand_archer.png", (14, 31), 6), ("bandit_torch.png", (17, 30), 0), ("skeleton.png", (5, 26), 0),
-                           ("giant_rat.png", (38, 28), 2), ("farmer.png", (19, 10), 6), ("merchant.png", (27, 12), 2),
-                           ("spearman.png", (20, 7), 0), ("archer.png", (30, 4), 0)]:
+    for n, (cx, cy), f in [("knight_anchor.png", (8, 20), 0), ("warrior.png", (26, 22), 0),
+                           ("brigand.png", (15, 47), 7), ("dark_knight_captain.png", (18, 48), 2), ("wolf.png", (16, 50), 4),
+                           ("brigand_archer.png", (14, 47), 6), ("bandit_torch.png", (17, 46), 0), ("skeleton.png", (5, 42), 0),
+                           ("giant_rat.png", (38, 44), 2), 
+                           ("spearman.png", (20, 23), 0), ("archer.png", (30, 20), 0)]:
         items.append((cy * T + 16, wholef(n, f), cx * T + 16 - 32, cy * T + 16 - 62 - H[cy][cx] * L))
     def prop(rel, cx, cy):
         im = art(rel)
         items.append((cy * T + 28, im, cx * T + 16 - im.width // 2, cy * T + 28 - im.height + 4 - H[cy][cx] * L))
     prop("art/props/campfire.png", *fire)
-    prop("art/props/ruined_pillar.png", 5, 24)
-    for rel, (cx, cy) in [("art/placeholder/props/signpost.png", (28, 10)), ("art/placeholder/props/cart.png", (19, 30)),
-                          ("art/placeholder/props/gravestone.png", (6, 25)), ("art/town/barrel.png", (19, 6)), ("art/town/crate.png", (18, 6)), ("art/town/barrel.png", (28, 6))]:
+    prop("art/props/ruined_pillar.png", 5, 40)
+    for rel, (cx, cy) in [("art/placeholder/props/signpost.png", (28, 26)), ("art/placeholder/props/cart.png", (19, 46)),
+                          ("art/placeholder/props/gravestone.png", (6, 41)), ("art/town/barrel.png", (19, 22)), ("art/town/crate.png", (18, 22)), ("art/town/barrel.png", (28, 22))]:
         prop(rel, cx, cy)
     for col in (21, 26):
         im = art("art/town/torch_wall.png")
-        items.append((6 * T - 2, im, col * T + 16 - im.width // 2, 6 * T - 2 - im.height - 8))
+        items.append((22 * T - 2, im, col * T + 16 - im.width // 2, 22 * T - 2 - im.height - 8))
     if doll:
-        items.append((9 * T + 16, doll, 23 * T + 16 - 32, 9 * T + 16 - 62))
+        items.append((13 * T + 16, doll, 25 * T + 16 - 32, 13 * T + 16 - 62))
+        # home base (mirrors main.gd _place_home_base)
+        prop("art/placeholder/buildings/town_hall.png", 24, 7)
+        for i, (tx, ty) in enumerate([(13, 10), (35, 10), (13, 15), (35, 15)]):
+            prop("art/placeholder/buildings/%s.png" % ("tent" if i % 2 == 0 else "tent_dark"), tx, ty)
+        for rel, (cx, cy) in [("art/props/campfire.png", (24, 11)), ("art/town/well.png", (20, 9)),
+                              ("art/placeholder/props/anvil.png", (30, 12)), ("art/town/barrel.png", (16, 12)),
+                              ("art/town/crate.png", (32, 12))]:
+            prop(rel, cx, cy)
+        for n, (cx, cy), f in [("elder.png", (22, 9), 0), ("blacksmith.png", (29, 12), 2), ("woman_villager.png", (19, 12), 6)]:
+            items.append((cy * T + 16, wholef(n, f), cx * T + 16 - 32, cy * T + 16 - 62))
     for y in range(h):
         for x in range(w):
             hh = abs((x * 73856093) ^ (y * 19349663))
@@ -72,7 +82,7 @@ def main(mp, out, doll=None):
                 name_ = TREES[hh % len(TREES)]
             elif K[y][x] == "b":
                 name_ = BOULDERS[hh % len(BOULDERS)]
-            elif K[y][x] == "g" and hh % 19 == 0 and not any(abs(x - a) <= 2 and abs(y - b) <= 2 for a, b in story):
+            elif K[y][x] == "g" and hh % 19 == 0 and not any(abs(x - a) <= 2 and abs(y - b) <= 2 for a, b in story) and not (y <= 19 and 12 <= x <= 36):
                 name_ = DECOR[(hh // 19) % len(DECOR)]
             if name_:
                 prop("art/%s.png" % name_, x, y)

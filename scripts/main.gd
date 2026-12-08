@@ -1,14 +1,15 @@
 extends Node2D
-## Step 2, Explore (on top of the Foundation): the map from res://maps/darkwood_edge.txt
+## Step 3, Home base (on top of Foundation + Explore): the map from res://maps/darkwood_edge.txt
 ## with real height levels, the high-angle camera, fog, a paper-doll player who can run
-## and jump, the I inventory, Brom to talk to, and a loot chest up on the ledge.
+## and jump, the I inventory, the home base camp (town hall, tents, Brom, Garrick and Mara to
+## talk to) north of the wall, and a loot chest up on the ledge in the forest south of the gate.
 
 const MAP_PATH := "res://maps/darkwood_edge.txt"
 const REVEAL_RADIUS := 7
-const START_CELL := Vector2i(23, 9)
+const START_CELL := Vector2i(25, 13)    # in the home base plaza
 const PREVIEW_STEPS := 4
-const BROM_CELL := Vector2i(21, 8)
-const CHEST_CELL := Vector2i(30, 15)
+const BROM_CELL := Vector2i(22, 9)      # in front of the town hall
+const CHEST_CELL := Vector2i(30, 31)
 const TEST_GEAR_KEY := KEY_F2
 
 ## Starting outfit (slot -> item id). Edit freely.
@@ -56,11 +57,11 @@ func _ready() -> void:
 	player.doll.equipment_changed.connect(_update_outfit)
 	_update_outfit()
 
-	_place_whole("res://art/characters/whole/knight_anchor.png", Vector2i(8, 4), 0)   # guard on the tower
-	_place_whole("res://art/characters/whole/warrior.png", Vector2i(26, 6), 0)   # guard beside the gate
-	_place_whole("res://art/characters/whole/spearman.png", Vector2i(20, 7), 0)  # second gate guard
-	_place_whole("res://art/characters/whole/archer.png", Vector2i(30, 4), 0)    # archer on the wall
-	_place_brom()
+	_place_whole("res://art/characters/whole/knight_anchor.png", Vector2i(8, 20), 0)   # guard on the tower
+	_place_whole("res://art/characters/whole/warrior.png", Vector2i(26, 22), 0)   # guard beside the gate
+	_place_whole("res://art/characters/whole/spearman.png", Vector2i(20, 23), 0)  # second gate guard
+	_place_whole("res://art/characters/whole/archer.png", Vector2i(30, 20), 0)    # archer on the wall
+	_place_home_base()
 	_place_chest()
 	_place_enemies()
 
@@ -174,27 +175,71 @@ func _show_range() -> void:
 	terrain.redraw_all()
 
 
-func _place_brom() -> void:
-	var brom := Npc.new()
-	brom.npc_name = "Brom"
-	brom.cell = BROM_CELL
-	brom.art_path = "res://art/characters/whole/elder.png"
-	brom.position = map.cell_center(BROM_CELL)
-	brom.lines = [
-		"Ah, you're up. Good.",
-		"Leave the chopping and the mining to the workers. The town can feed itself.",
-		"What it can't do is deal with what's out there. That's your job.",
-		"Old Tomas stashed a chest up on the ridge east of the path. Take whatever's inside.",
+## The home base: a town hall, tents round a fire, and 3 villagers you can talk to.
+## Layout lives in maps/darkwood_edge.txt rows 0-19 (the plaza is the dirt square).
+const TOWN_HALL_CELL := Vector2i(24, 7)    # bottom-centre of the building
+const TOWN_FIRE := Vector2i(24, 11)
+const TENTS := [Vector2i(13, 10), Vector2i(35, 10), Vector2i(13, 15), Vector2i(35, 15)]
+const SMITH_CELL := Vector2i(29, 12)
+const MARA_CELL := Vector2i(19, 12)
+
+
+func _place_home_base() -> void:
+	# Town hall: block its footprint (and the cells hidden behind it).
+	_place_prop("res://art/placeholder/buildings/town_hall.png", TOWN_HALL_CELL)
+	for y in range(TOWN_HALL_CELL.y - 4, TOWN_HALL_CELL.y + 1):
+		for x in range(TOWN_HALL_CELL.x - 3, TOWN_HALL_CELL.x + 4):
+			map.set_occupied(Vector2i(x, y), true)
+	for i in range(TENTS.size()):
+		var c: Vector2i = TENTS[i]
+		_place_prop("res://art/placeholder/buildings/%s.png" % ("tent" if i % 2 == 0 else "tent_dark"), c)
+		for dy in [-1, 0]:
+			for dx in [-1, 0, 1]:
+				map.set_occupied(c + Vector2i(dx, dy), true)
+	for pr in [["res://art/props/campfire.png", TOWN_FIRE], ["res://art/town/well.png", Vector2i(20, 9)],
+			["res://art/placeholder/props/anvil.png", SMITH_CELL + Vector2i(1, 0)],
+			["res://art/town/barrel.png", Vector2i(16, 12)], ["res://art/town/crate.png", Vector2i(32, 12)]]]:
+		if _place_prop(pr[0], pr[1]):
+			map.set_occupied(pr[1], true)
+
+	_place_npc("Brom", "res://art/characters/whole/elder.png", BROM_CELL, 0, [
+		"Ah, you're up. Good. Welcome to what passes for a town.",
+		"One hall, a few tents and the three of us. It's a start.",
+		"Leave the chopping and the mining to the workers, once we have some. Out there is your job.",
+		"Old Tomas stashed a chest up on the ridge, out the south gate and east of the path. Take whatever's inside.",
 		"No stairs up there, mind. You'll have to find the ramp, or jump.",
-	]
-	brom.lines_after_chest = [
+	], [
 		"Found the chest, did you? That sword's seen better days.",
-		"The forge will fix that, once we have one. For now, stay sharp.",
-	]
-	world.add_child(brom)
-	brom.set_lift(map.level_at(BROM_CELL) * MapData.LEVEL_PX)
-	map.set_occupied(BROM_CELL, true)
-	_hidden_things.append([brom, BROM_CELL])
+		"Garrick can fix it up, once he has a proper forge. For now, stay sharp.",
+	])
+	_place_npc("Garrick", "res://art/characters/whole/blacksmith.png", SMITH_CELL, 2, [
+		"Garrick. I was the smith in the old town, before... well.",
+		"An anvil and a fire, that's all I've got. Bring me iron and a roof and I'll make you real gear.",
+	], [
+		"That rusty thing? Keep it oiled. I'll do better when the forge is built.",
+	])
+	_place_npc("Mara", "res://art/characters/whole/woman_villager.png", MARA_CELL, 6, [
+		"Hello! I'm Mara. I keep the stores and count the sacks.",
+		"Food for a week, maybe two. Wood and stone we've barely got.",
+		"Brom says more people will come once the walls look safe.",
+	], [])
+
+
+func _place_npc(npc_name: String, art: String, c: Vector2i, facing: int, lines: Array,
+		after: Array) -> Npc:
+	var npc := Npc.new()
+	npc.npc_name = npc_name
+	npc.cell = c
+	npc.art_path = art
+	npc.facing = facing
+	npc.position = map.cell_center(c)
+	npc.lines.assign(lines)
+	npc.lines_after_chest.assign(after)
+	world.add_child(npc)
+	npc.set_lift(map.level_at(c) * MapData.LEVEL_PX)
+	map.set_occupied(c, true)
+	_hidden_things.append([npc, c])
+	return npc
 
 
 func _place_chest() -> void:
@@ -277,7 +322,7 @@ const DECOR_ART := ["res://art/props/rock_small.png", "res://art/props/bush.png"
 		"res://art/placeholder/nature/flowers.png", "res://art/placeholder/nature/mushrooms.png",
 		"res://art/placeholder/nature/tall_grass.png", "res://art/placeholder/nature/log.png"]
 const DECOR_EVERY := 19      # about one grass cell in this many gets decor
-const CAMP_FIRE := Vector2i(16, 32)
+const CAMP_FIRE := Vector2i(16, 48)
 
 
 func _place_props() -> void:
@@ -300,29 +345,31 @@ func _place_props() -> void:
 	# Torches on the wall either side of the gate, a few barrels and crates, and a brigand camp
 	# in the south-west (they just stand there until combat arrives in step 3).
 	for col in [21, 26]:
-		var t := _place_prop("res://art/town/torch_wall.png", Vector2i(col, 5))
+		var t := _place_prop("res://art/town/torch_wall.png", Vector2i(col, 21))
 		if t:
-			t.position.y = 6 * MapData.TILE - 2   # on the wall face, in front of the wall row
+			t.position.y = 22 * MapData.TILE - 2   # on the wall face, in front of the wall row
 			t.offset.y = -t.texture.get_height() - 8
-	for pr in [["res://art/town/barrel.png", Vector2i(19, 6)], ["res://art/town/crate.png", Vector2i(18, 6)],
-			["res://art/town/barrel.png", Vector2i(28, 6)]]:
+	for pr in [["res://art/town/barrel.png", Vector2i(19, 22)], ["res://art/town/crate.png", Vector2i(18, 22)],
+			["res://art/town/barrel.png", Vector2i(28, 22)]]:
 		if _place_prop(pr[0], pr[1]):
 			map.set_occupied(pr[1], true)
 	if _place_prop("res://art/props/campfire.png", CAMP_FIRE):
 		map.set_occupied(CAMP_FIRE, true)
-	_place_prop("res://art/props/ruined_pillar.png", Vector2i(5, 24))
-	map.set_occupied(Vector2i(5, 24), true)
+	_place_prop("res://art/props/ruined_pillar.png", Vector2i(5, 40))
+	map.set_occupied(Vector2i(5, 40), true)
 	# ChatGPT placeholder sheet extras
-	for pr in [["res://art/placeholder/props/signpost.png", Vector2i(28, 10)],
-			["res://art/placeholder/props/cart.png", Vector2i(19, 30)],
-			["res://art/placeholder/props/gravestone.png", Vector2i(6, 25)]]:
+	for pr in [["res://art/placeholder/props/signpost.png", Vector2i(28, 26)],
+			["res://art/placeholder/props/cart.png", Vector2i(19, 46)],
+			["res://art/placeholder/props/gravestone.png", Vector2i(6, 41)]]:
 		if _place_prop(pr[0], pr[1]):
 			map.set_occupied(pr[1], true)
 
 
 func _near_story_spot(c: Vector2i) -> bool:
-	for spot in [START_CELL, BROM_CELL, CHEST_CELL, CAMP_FIRE, Vector2i(26, 6), Vector2i(28, 10),
-			Vector2i(19, 10), Vector2i(27, 12), Vector2i(6, 25), Vector2i(38, 28)]:
+	if c.y <= 19 and c.x >= 12 and c.x <= 36:
+		return true   # keep the home base clear of random decor
+	for spot in [START_CELL, BROM_CELL, CHEST_CELL, CAMP_FIRE, Vector2i(26, 22), Vector2i(28, 26),
+			Vector2i(6, 41), Vector2i(38, 44)]:
 		if absi(c.x - spot.x) <= 2 and absi(c.y - spot.y) <= 2:
 			return true
 	return false
@@ -350,11 +397,8 @@ func _place_enemies() -> void:
 	_place_whole("res://art/characters/whole/wolf.png", CAMP_FIRE + Vector2i(0, 2), 4)
 	_place_whole("res://art/characters/whole/brigand_archer.png", CAMP_FIRE + Vector2i(-2, -1), 6)
 	_place_whole("res://art/characters/whole/bandit_torch.png", CAMP_FIRE + Vector2i(1, -2), 0)
-	_place_whole("res://art/characters/whole/skeleton.png", Vector2i(5, 26), 0)    # by the ruined pillar
-	_place_whole("res://art/characters/whole/giant_rat.png", Vector2i(38, 28), 2)  # by the pond
-	# villagers outside the gate (just standing there for now)
-	_place_whole("res://art/characters/whole/farmer.png", Vector2i(19, 10), 6)
-	_place_whole("res://art/characters/whole/merchant.png", Vector2i(27, 12), 2)
+	_place_whole("res://art/characters/whole/skeleton.png", Vector2i(5, 42), 0)    # by the ruined pillar
+	_place_whole("res://art/characters/whole/giant_rat.png", Vector2i(38, 44), 2)  # by the pond
 
 
 ## Placeholder looks until real paper-doll gear exists: the player wears a whole ChatGPT outfit
