@@ -35,25 +35,29 @@ def main(mp, out, doll=None):
     oy = maxl * L
     def art(rel):
         return Image.open(os.path.join(ROOT, rel)).convert("RGBA")
-    TREES = ["pine_variant_a", "pine_variant_b", "pine_variant_a", "pine_dead", "pine_variant_b"]
-    BOULDERS = ["boulder_variant", "rock_chunk"]
-    DECOR = ["rock_small", "bush", "rock_flat", "stump", "bush", "bones"]
+    TREES = ["props/pine_variant_a", "props/pine_variant_b", "props/pine_variant_a", "props/pine_dead", "props/pine_variant_b", "placeholder/nature/oak"]
+    BOULDERS = ["props/boulder_variant", "props/rock_chunk"]
+    DECOR = ["props/rock_small", "props/bush", "props/rock_flat", "props/stump", "props/bush", "props/bones", "placeholder/nature/flowers", "placeholder/nature/mushrooms", "placeholder/nature/tall_grass", "placeholder/nature/log"]
     fire = (16, 32)
-    story = [(23, 9), (21, 8), (30, 15), fire, (26, 6)]
+    story = [(23, 9), (21, 8), (30, 15), fire, (26, 6), (28, 10), (19, 10), (27, 12), (6, 25), (38, 28)]
     def whole(n):
         return Image.open(os.path.join(ROOT, "art/characters/whole", n)).crop((0, 0, 64, 64))
     items = []  # (sort_y, image, x, y)
     def wholef(n, f):
         return Image.open(os.path.join(ROOT, "art/characters/whole", n)).crop((f * 64, 0, f * 64 + 64, 64))
     for n, (cx, cy), f in [("knight_anchor.png", (8, 4), 0), ("elder.png", (21, 8), 0), ("warrior.png", (26, 6), 0),
-                           ("brigand.png", (15, 31), 7), ("dark_knight_captain.png", (18, 32), 2), ("wolf.png", (16, 34), 4)]:
+                           ("brigand.png", (15, 31), 7), ("dark_knight_captain.png", (18, 32), 2), ("wolf.png", (16, 34), 4),
+                           ("brigand_archer.png", (14, 31), 6), ("bandit_torch.png", (17, 30), 0), ("skeleton.png", (5, 26), 0),
+                           ("giant_rat.png", (38, 28), 2), ("farmer.png", (19, 10), 6), ("merchant.png", (27, 12), 2),
+                           ("spearman.png", (20, 7), 0), ("archer.png", (30, 4), 0)]:
         items.append((cy * T + 16, wholef(n, f), cx * T + 16 - 32, cy * T + 16 - 62 - H[cy][cx] * L))
     def prop(rel, cx, cy):
         im = art(rel)
         items.append((cy * T + 28, im, cx * T + 16 - im.width // 2, cy * T + 28 - im.height + 4 - H[cy][cx] * L))
     prop("art/props/campfire.png", *fire)
     prop("art/props/ruined_pillar.png", 5, 24)
-    for rel, (cx, cy) in [("art/town/barrel.png", (19, 6)), ("art/town/crate.png", (18, 6)), ("art/town/barrel.png", (28, 6))]:
+    for rel, (cx, cy) in [("art/placeholder/props/signpost.png", (28, 10)), ("art/placeholder/props/cart.png", (19, 30)),
+                          ("art/placeholder/props/gravestone.png", (6, 25)), ("art/town/barrel.png", (19, 6)), ("art/town/crate.png", (18, 6)), ("art/town/barrel.png", (28, 6))]:
         prop(rel, cx, cy)
     for col in (21, 26):
         im = art("art/town/torch_wall.png")
@@ -71,7 +75,7 @@ def main(mp, out, doll=None):
             elif K[y][x] == "g" and hh % 19 == 0 and not any(abs(x - a) <= 2 and abs(y - b) <= 2 for a, b in story):
                 name_ = DECOR[(hh // 19) % len(DECOR)]
             if name_:
-                prop("art/props/%s.png" % name_, x, y)
+                prop("art/%s.png" % name_, x, y)
     rows = [(y * T, "row", y) for y in range(h)]
     draw_list = sorted(rows + [(s, "item", i) for i, s in enumerate(it[0] for it in items)], key=lambda t: (t[0], t[1] != "row"))
     d = ImageDraw.Draw(img)

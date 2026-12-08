@@ -1,7 +1,8 @@
 """Cut a ChatGPT character sheet (characters on flat magenta, one row per character,
 columns = front, left, right, back) into game sprites.
 
-usage: python tools/slice_sheet.py <sheet.png> <out_dir> name1 name2 ... [--height 60]
+usage: python tools/slice_sheet.py <sheet.png> <out_dir> name1 name2 ... [--height 60 | --scale 1.25]
+(--scale: fixed size factor, e.g. when slicing one row at a time)
 
 Each name becomes <out_dir>/<name>.png: 8 columns of 64x64 (S, SW, W, NW, N, NE, E, SE),
 feet at y=62. Diagonals reuse the side views (SW/NW = W, SE/NE = E) until real ones exist.
@@ -17,7 +18,7 @@ F = 64
 
 def key(rgb):
     r, g, b = rgb[..., 0].astype(int), rgb[..., 1].astype(int), rgb[..., 2].astype(int)
-    return ~((r - g > 70) & (b - g > 70) & (np.abs(r - b) < 90))
+    return ~((r - g > 50) & (b - g > 50) & (np.abs(r - b) < 110))
 
 
 def bands(v, gap=3):
@@ -63,6 +64,9 @@ def fit(im, height):
 def main():
     args = sys.argv[1:]
     h = 60
+    scale = None
+    if "--scale" in args:
+        k = args.index("--scale"); scale = float(args[k + 1]); del args[k:k + 2]
     if "--height" in args:
         k = args.index("--height"); h = int(args[k + 1]); del args[k:k + 2]
     src, out, names = args[0], Path(args[1]), args[2:]
@@ -74,7 +78,10 @@ def main():
         if len(row) != 4:
             print("skip", name, "found", len(row), "figures"); continue
         front, left, right, back = row
-        hh = lambda im: round(h * im.crop(im.getbbox()).height / tallest)
+        if scale:
+            hh = lambda im: round(im.crop(im.getbbox()).height * scale)
+        else:
+            hh = lambda im: round(h * im.crop(im.getbbox()).height / tallest)
         S, W, E, N = (fit(im, hh(im)) for im in (front, left, right, back))
         sheet = Image.new("RGBA", (F * 8, F))
         for i, c in enumerate([S, W, W, W, N, E, E, E]):

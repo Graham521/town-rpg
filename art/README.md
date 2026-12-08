@@ -35,6 +35,13 @@ knight captain and wolf whole sprites. Saved for later: `town/` buildings (house
 well, fence, watchtower) for the town step, the `town/wall_*` pieces (the game builds walls from
 terrain height cells, so these are reference only), and `tiles/mud_wet`, `dirt_road_*`, `water_stock`.
 
+## Placeholder sheets (`placeholder/`, Dec 2026)
+
+Cut from ChatGPT's combined 10-sheet image (`incoming/chatgpt_placeholder_sheets_1-10.png`) with
+`tools/cut_items.py` (objects) and `tools/slice_sheet.py` (characters, one row at a time,
+`--scale 1.2`). Rough stand-ins to test gameplay; replace freely. Not used: the ground tiles
+(bevelled squares that don't tile) and the item icons (the 32×32 set in `ui/icons/` is better).
+
 ## Props: `props/`
 
 `pine.png` (64×96), `boulder.png` (32×32), and `chest.png` (two 32×32 frames side by side:
