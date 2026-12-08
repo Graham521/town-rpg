@@ -360,10 +360,12 @@ func _place_enemies() -> void:
 ## Placeholder looks until real paper-doll gear exists: the player wears a whole ChatGPT outfit
 ## picked from the chest armour. Delete this (and PaperDoll.outfit_path) once gear layers are in.
 const OUTFITS := {
+	"linen_tunic": "res://art/characters/whole/villager.png",
 	"gilded_plate": "res://art/characters/whole/hero.png",
 	"mail_shirt": "res://art/characters/whole/soldier.png",
 }
-const DEFAULT_OUTFIT := "res://art/characters/whole/villager.png"
+## No chest armour = the Style D base body (art/characters/paperdoll/body/base_body.png).
+const DEFAULT_OUTFIT := ""
 
 
 func _update_outfit() -> void:
