@@ -198,7 +198,7 @@ func _place_home_base() -> void:
 				map.set_occupied(c + Vector2i(dx, dy), true)
 	for pr in [["res://art/props/campfire.png", TOWN_FIRE], ["res://art/town/well.png", Vector2i(20, 9)],
 			["res://art/placeholder/props/anvil.png", SMITH_CELL + Vector2i(1, 0)],
-			["res://art/town/barrel.png", Vector2i(16, 12)], ["res://art/town/crate.png", Vector2i(32, 12)]]]:
+			["res://art/town/barrel.png", Vector2i(16, 12)], ["res://art/town/crate.png", Vector2i(32, 12)]]:
 		if _place_prop(pr[0], pr[1]):
 			map.set_occupied(pr[1], true)
 
