@@ -3,13 +3,18 @@
 A top-down town RPG made in Godot 4.7. Start with [CLAUDE.md](CLAUDE.md) for the build order,
 status and working rules, and [art/README.md](art/README.md) for how art goes in.
 
-## Current prototype: Step 2, Explore
+## Current prototype: Step 3, Home base
 
-Steps 1 and 2 of the 13-step build order in the Game Design Document.
+Steps 1 to 3 of the 14-step build order in the Game Design Document (combat moved to step 4).
 
-**Step 2, Explore:** talk to **Brom** by the gate (E), find the **chest** up on the ridge east of
+**Step 3, Home base:** you start in the camp north of the town wall: a **town hall**, four
+**tents** around a fire, a well, and **3 villagers you can talk to** (E): **Brom** the elder in
+front of the hall, **Garrick** the smith at his anvil, and **Mara** who keeps the stores. All
+placeholder art from the ChatGPT sheets (tents drawn in code).
+
+**Step 2, Explore:** go out the gate to the forest, find the **chest** up on the ridge east of
 the path (ramp or jump), loot **25 Gold and a Rusty Sword**, and equip the sword from the
-inventory (I) so it shows on your character. Brom says something new afterwards.
+inventory (I). Brom and Garrick say something new afterwards.
 
 **Step 1, Foundation** set up the base every later step builds on:
 
@@ -56,6 +61,13 @@ same name: see `art/README.md`.
 
 ## Things to test
 
+**Step 3**
+
+1. You start in the plaza by the fire. Walk around the town hall and the tents: you can't walk
+   through them, and walking behind the hall hides you.
+2. Talk to Brom, Garrick and Mara (stand next to each, E). They turn to face you.
+3. Walk south through the gate to the forest; the guards stand by the gate and on the wall.
+
 **Step 2**
 
 1. Talk to Brom (stand next to him, E). He turns to face you.
@@ -67,10 +79,10 @@ same name: see `art/README.md`.
 
 **Foundation (still worth a quick check)**
 
-1. **Height:** walk south down the path, then east to the raised ledge. Walking into its edge
+1. **Height:** go out the gate and south down the path, then east to the raised ledge. Walking into its edge
    stops you; the ramp on its west side walks you up. Now **jump** (Space while moving into the
    edge) to hop up anywhere. Jump again onto the rocky hill. Walk off the edge to drop down.
-2. **Wall:** the stairs west of the gate (outside the wall) lead up onto the wall top. Walk along it
+2. **Wall:** the stairs west of the gate (on the forest side of the wall) lead up onto the wall top. Walk along it
    to the tower, where the second knight stands. Walk in front of and behind the tower and trees:
    they should cover you correctly.
 3. **Walls need stairs:** try jumping onto the wall from the forest: you shouldn't get up.

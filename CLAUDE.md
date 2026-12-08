@@ -18,7 +18,7 @@ change anything, and update the **Status** section at the end of each build laye
 
 ## Build order
 
-The game is built one step at a time, following the 13-step build order in the design doc and the
+The game is built one step at a time, following the 14-step build order in the design doc and the
 approved plan (https://claude.ai/artifact/WpSGDQhrZ6ZUhj96D6DP9d). Each step is its own thread and
 its own pull request.
 
@@ -26,8 +26,9 @@ its own pull request.
 |---|---|
 | 1. Foundation: height-level terrain, explored-area camera, fog, paper-doll player, inventory (I), run and jump | **Done** (tested by Justin) |
 | 2. Explore: talk to Brom, loot the chest on the ridge (25 Gold + Rusty Sword) | **Built, waiting on Justin's test** |
-| 3. Combat: FFT-style grid tactics with tile heights, in place where you stand | Next |
-| 4 to 13 | Not started. See the design doc |
+| 3. Home base: starting camp with a town hall, tents and 3 villagers to talk to (Brom, Garrick, Mara) | **Built, waiting on Justin's test** |
+| 4. Combat: FFT-style grid tactics with tile heights, in place where you stand (moved back by Justin, Dec 2026) | Next |
+| 5 to 14 | Not started. See the design doc |
 
 ## Status
 
