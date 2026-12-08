@@ -53,9 +53,13 @@ func _ready() -> void:
 	for slot in START_GEAR.keys():
 		player.doll.equip(slot, START_GEAR[slot])
 	player.cell_changed.connect(_on_player_cell)
+	player.doll.equipment_changed.connect(_update_outfit)
+	_update_outfit()
 
 	_place_whole("res://art/characters/whole/knight_anchor.png", Vector2i(8, 4), 0)   # guard on the tower
 	_place_whole("res://art/characters/whole/warrior.png", Vector2i(26, 6), 0)   # guard beside the gate
+	_place_whole("res://art/characters/whole/spearman.png", Vector2i(20, 7), 0)  # second gate guard
+	_place_whole("res://art/characters/whole/archer.png", Vector2i(30, 4), 0)    # archer on the wall
 	_place_brom()
 	_place_chest()
 	_place_enemies()
@@ -334,6 +338,22 @@ func _place_enemies() -> void:
 	_place_whole("res://art/characters/whole/brigand.png", CAMP_FIRE + Vector2i(-1, -1), 7)
 	_place_whole("res://art/characters/whole/dark_knight_captain.png", CAMP_FIRE + Vector2i(2, 0), 2)
 	_place_whole("res://art/characters/whole/wolf.png", CAMP_FIRE + Vector2i(0, 2), 4)
+
+
+## Placeholder looks until real paper-doll gear exists: the player wears a whole ChatGPT outfit
+## picked from the chest armour. Delete this (and PaperDoll.outfit_path) once gear layers are in.
+const OUTFITS := {
+	"gilded_plate": "res://art/characters/whole/hero.png",
+	"mail_shirt": "res://art/characters/whole/soldier.png",
+}
+const DEFAULT_OUTFIT := "res://art/characters/whole/villager.png"
+
+
+func _update_outfit() -> void:
+	var chest := str(player.doll.equipped.get("chest", ""))
+	var path: String = OUTFITS.get(chest, DEFAULT_OUTFIT)
+	if player.doll.outfit_path != path:
+		player.doll.set_outfit(path)
 
 
 func _place_whole(path: String, c: Vector2i, facing: int) -> WholeSprite:

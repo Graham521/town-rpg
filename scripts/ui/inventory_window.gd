@@ -232,6 +232,10 @@ func _draw_preview_later() -> void:
 func _on_preview_draw() -> void:
 	var dst := Rect2(Vector2.ZERO, Vector2(64, 64) * PREVIEW_SCALE)
 	_preview.draw_rect(dst, Color(0.12, 0.11, 0.1))
+	if doll.outfit_path != "" and ResourceLoader.exists(doll.outfit_path):
+		var otex: Texture2D = load(doll.outfit_path)
+		_preview.draw_texture_rect_region(otex, dst, Rect2(0, 0, PaperDoll.FRAME, PaperDoll.FRAME))
+		return
 	for slot in PaperDoll.ORDER_FRONT:
 		var id := str(doll.equipped.get(slot, ""))
 		if id == "":

@@ -18,6 +18,9 @@ const ORDER_BACK: Array[String] = ["off_hand", "main_hand", "body", "legs", "che
 var equipped: Dictionary = {}
 var facing := 0        # 0..7, see layout above
 var anim_frame := 0
+## Placeholder: a whole-sprite sheet (8 facings) drawn instead of the layers, until real
+## gear layers exist. "" = draw the layers normally. Set with set_outfit().
+var outfit_path := ""
 var _layers: Dictionary = {}
 
 
@@ -40,6 +43,13 @@ func equip(slot: String, item_id: String) -> void:
 	if is_inside_tree():
 		_load_layer(slot)
 	equipment_changed.emit()
+
+
+func set_outfit(path: String) -> void:
+	outfit_path = path
+	if is_inside_tree():
+		for slot in SLOTS:
+			_load_layer(slot)
 
 
 func set_facing(dir: int) -> void:
@@ -75,7 +85,10 @@ func _load_layer(slot: String) -> void:
 		return
 	var id: String = str(equipped.get(slot, ""))
 	var tex: Texture2D = null
-	if id != "":
+	if outfit_path != "":
+		if slot == "body" and ResourceLoader.exists(outfit_path):
+			tex = load(outfit_path)
+	elif id != "":
 		var path := str(ItemDB.get_item(id).get("art", ""))
 		if path != "" and ResourceLoader.exists(path):
 			tex = load(path)

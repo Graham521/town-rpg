@@ -24,6 +24,7 @@ inventory (I) so it shows on your character. Brom says something new afterwards.
   or rock (walls and towers still need stairs), and you can drop down off ledges.
 - **Whole-sprite NPCs**: Brom (your PixelLab village elder) by the gate, your PixelLab warrior beside the gate, and your PixelLab knight guarding the tower.
 - **Your art**: grass, dirt, stone and water tiles (a small pond to the south-east), and the PixelLab mannequin as the player. Gear has no art on the character for now, but the inventory shows each item's icon (see `art/README.md`).
+- **Placeholder outfits**: until real gear layers exist, the player wears a whole ChatGPT outfit picked by chest armour: Linen Tunic = villager, Mail Shirt = soldier, Gilded Plate = hero (F2 gives all test gear). An archer stands on the wall and a spearman by the gate.
 - **ChatGPT stock art**: mixed pines, rocks, bushes, stumps, a new chest, torches and barrels by the gate, and a brigand camp to the south-west (brigand, dark knight captain, wolf). They just stand there until combat in step 3.
 - **Combat preview** (C): the camera pulls back and your movement range appears on the terrain,
   respecting heights. Real turn-based combat comes in step 3.
