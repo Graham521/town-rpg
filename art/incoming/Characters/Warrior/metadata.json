@@ -1,0 +1,36 @@
+{
+  "group_id": "9a1fa8ec-b3c0-480f-8188-634ee70d25dd",
+  "states": [
+    {
+      "character": {
+        "id": "db2afcbd-0fad-4bff-a59e-755aff2495e7",
+        "name": "Idle",
+        "prompt": "Shared style (paste at the start of every prompt) Pixel art game sprite, high-angle top-down tactics RPG view (camera looking down at about 60 degrees, so you see the top of the head and shoulders and the front of the body). Dark gritty medieval fantasy. Small character about 32 pixels tall, realistic proportions (not chibi), clear 1-pixel dark outline, muted earthy palette (browns, greys, dull greens, dark reds), light from the top left, small soft shadow under the feet. Single character, full body, standing idle facing down-right, centered, plain flat magenta background, no text, no UI, no scenery.  Characters Kael, hero (iron gear): young man, steel nasal helmet, mail shirt over a brown padded coat, round wooden shield with an iron rim, plain arming sword, leather boots.",
+        "size": {
+          "width": 64,
+          "height": 64
+        },
+        "template_id": "mannequin",
+        "directions": 8,
+        "view": "low top-down",
+        "created_at": "2026-12-07T05:06:36.807961+00:00"
+      },
+      "folder": "Idle",
+      "frames": {
+        "rotations": {
+          "south": "Idle/rotations/south.png",
+          "south-east": "Idle/rotations/south-east.png",
+          "east": "Idle/rotations/east.png",
+          "north-east": "Idle/rotations/north-east.png",
+          "north": "Idle/rotations/north.png",
+          "north-west": "Idle/rotations/north-west.png",
+          "west": "Idle/rotations/west.png",
+          "south-west": "Idle/rotations/south-west.png"
+        },
+        "animations": {}
+      }
+    }
+  ],
+  "export_version": "3.1",
+  "export_date": "2026-12-07T21:40:29.469106"
+}

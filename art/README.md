@@ -1,66 +1,80 @@
 # Art folder
 
-Characters are built as **layered "paper doll" sprites**: a base body, with each piece of gear
-on its own sheet of the exact same size. The game stacks the layers, so a new chestplate or sword
-is one new sheet instead of a whole new character, and upgrades show up on the character.
+Justin's art in use: tiles `grass`, `dirt`, `rock` (his stone), `water`, `dirt_road_ns` (not on
+the map yet: it is a single north-south track and the current path wanders diagonally), and the
+PixelLab characters: the mannequin player body (`characters/paperdoll/body/base_body.png`), the
+village elder (`characters/whole/elder.png`, used for Brom), the warrior gate guard
+(`characters/whole/warrior.png`) and the tower knight (`knight_anchor.png`). The rest
+(`wall_top`, `stairs`, faces, props) is still **placeholder** from `tools/make_placeholders.py`.
+Don't rerun that script now: it would overwrite the real art. The old blocky placeholders are kept in
+`tools/old_placeholders/`.
 
-> **Sizes are TBD until the art style is picked.** Anything marked TBD gets filled in from
-> `docs/style-guide.md` once Justin chooses a style.
+PixelLab exports convert with `python3 tools/import_pixellab.py "<export folder>" <out.png> [--rows 2]`. To swap in real art, save a PNG
+with the **same file name and layout**. Godot picks it up next time you run the game.
 
-## Folder layout
+Style rules (from the design doc): high-angle top-down pixel art, dark and gritty, muted earthy
+colours, dark outlines, crisp pixels (never blurry resizing). 32×32 tiles, characters about 64 px tall.
 
-```
-art/
-  characters/bodies/   base bodies (skin tones, body types), no gear
-  gear/head/           helmets, hats, hoods
-  gear/chest/          armour and shirts
-  gear/legs/           trousers, leg armour
-  gear/feet/           boots
-  gear/hands/          gloves, gauntlets
-  gear/weapons/        main-hand weapons (swords, axes, staffs)
-  gear/offhand/        shields, books, torches
-  gear/back/           capes, backpacks
-  npcs/                full NPC sprites (one sheet each; NPCs don't change gear)
-  monsters/            enemies
-  tiles/               ground and wall tilesets
-  props/               chests, trees, rocks, furniture, signs
-  ui/                  icons, portraits, windows, fonts
-  templates/           blank template sheets to copy when making a new sprite
-  references/          style reference images to give the AI on every generation
-```
+## Tiles: `tiles/`
 
-## Naming
+| File | Size | Notes |
+|---|---|---|
+| `grass.png`, `dirt.png`, `rock.png`, `wall_top.png` | 32×32 per variant | Put variants side by side (e.g. 128×32 = 4 variants). The game mixes them |
+| `stairs.png` | 32×32 | Stairs and ramps between height levels |
+| `water.png` | 32×32 | `~` cells on the map. Blocks walking |
+| `cliff_face.png`, `wall_face.png` | 32×16 per variant | The front of one height level; stacked for taller drops |
 
-- Lowercase, words separated by underscores, no spaces: `iron_chest.png`, `brom.png`.
-- Gear: `<material or tier>_<slot>`: `leather_head.png`, `iron_chest.png`, `rusty_sword.png`.
-- Bodies: `body_<variant>`: `body_light.png`, `body_dark.png`.
-- NPCs: their name: `brom.png`.
-- Keep the source file next to the export with the same name: `iron_chest.aseprite` (or `.pxo`,
-  `.psd`) beside `iron_chest.png`. Raw AI output you might reuse can go beside it as
-  `iron_chest_raw.png`.
+## ChatGPT stock batch (Dec 2026)
 
-## Sprite sheet template
+Cleaned (leftover magenta keyed out with `tools/key_magenta.py`) and in use: grass variants
+(`tiles/grass.png` is now a 4-variant strip; Justin's PixelLab grass is kept as `grass_pixellab.png`),
+stone floor as `wall_top.png`, pine/dead pine variants, boulders, rocks, bushes, stumps, bones,
+campfire, ruined pillar, chest, barrels, crate, wall torches, 32×32 gear icons in `ui/icons/`
+(used by the inventory through each item's `icon` in `data/items.json`), and the brigand, dark
+knight captain and wolf whole sprites. Saved for later: `town/` buildings (houses, tavern, forge,
+well, fence, watchtower) for the town step, the `town/wall_*` pieces (the game builds walls from
+terrain height cells, so these are reference only), and `tiles/mud_wet`, `dirt_road_*`, `water_stock`.
 
-Every character, gear and NPC sheet follows the same grid so the layers line up:
+## Placeholder sheets (`placeholder/`, Dec 2026)
 
-| Setting | Value |
-|---|---|
-| Frame size | **TBD** |
-| Rows (one per facing) | down, up, left, right *(left may be a mirrored right; TBD)* |
-| Columns (frames per walk cycle) | **TBD** |
-| Origin | feet at the bottom centre of each frame |
-| Background | transparent |
-| Palette | **TBD**, from the style guide |
+Cut from ChatGPT's combined 10-sheet image (`incoming/chatgpt_placeholder_sheets_1-10.png`) with
+`tools/cut_items.py` (objects) and `tools/slice_sheet.py` (characters, one row at a time,
+`--scale 1.2`). Rough stand-ins to test gameplay; replace freely. Not used: the ground tiles
+(bevelled squares that don't tile) and the item icons (the 32×32 set in `ui/icons/` is better).
 
-A gear sheet draws **only that item**, in the same pose and position as the body underneath, on
-an otherwise transparent sheet. A blank template sheet will go in `templates/` once the frame
-size is fixed.
+## Props: `props/`
 
-## Adding art
+`pine.png` (64×96), `boulder.png` (32×32), and `chest.png` (two 32×32 frames side by side:
+closed, open). The bottom of the image sits on the ground.
 
-1. Generate or draw it, using the images in `references/` so it matches the style.
-2. Clean it up: fix it to the pixel grid, the frame size and the palette.
-3. Save the PNG (and its source file) in the right folder with the right name.
-4. Push it, and ask a thread to wire it into the game.
+## Dropping in new art
 
-Godot creates a `.import` file next to each PNG when it opens the project. Commit those too.
+Put raw exports in `art/incoming/` (in the GitHub repo) with plain names like `brom.png`,
+`chest_closed.png`. Claude crops, resizes to the sizes below, cleans them and moves them into place.
+
+## Paper-doll layers: `characters/paperdoll/<slot>/<item>.png`
+
+Used for the player and honor guard. Every layer of every item uses the **same frame grid**, so
+they line up when stacked:
+
+- Frames are **64×64**, feet at the bottom centre (about 2 px above the bottom edge).
+- **8 columns** = facing: S, SW, W, NW, N, NE, E, SE.
+- **Rows** = animation frames: row 0 idle, row 1 walking step. More rows can be added later.
+
+Slots, drawn bottom to top when facing the camera: `cape`, `body`, `legs`, `chest`, `head`,
+`off_hand`, `main_hand` (facing away, the cape goes on top and the hands go behind).
+Each item in `data/items.json` points to its image.
+
+**Gear art is missing right now on purpose.** The old blocky gear didn't fit the new PixelLab body,
+so it was parked in `tools/old_placeholders/paperdoll/`. Gear still equips and counts for stats;
+it just isn't drawn until a real layer exists at the path in `data/items.json` (for example
+`head/nasal_helm.png`). Make layers with PixelLab's paper-doll mode on the same mannequin so they
+line up, then drop the export in `art/incoming/`.
+
+To add a new item: draw its layer on the body template (`body/base_body.png`), save it in the
+slot's folder, and add a line to `data/items.json`.
+
+## Whole sprites: `characters/whole/`
+
+NPCs, monsters and unique enemies (`elder.png`, `warrior.png`, `knight_anchor.png`). Same 64×64 frames: 8 columns for the 8 facings, or a single
+64×64 image if it only faces one way.

@@ -1,0 +1,29 @@
+{
+	"_help": "Every gear piece. slot = which paper-doll layer it replaces. art = its sprite sheet (64x64 frames, 8 directions x 2 rows). icon = 32x32 inventory picture. Rarity: common, uncommon, rare, epic.",
+	"items": {
+		"base_body":         {"name": "Body",               "slot": "body",      "rarity": "common",   "art": "res://art/characters/paperdoll/body/base_body.png"},
+
+		"messy_hair":        {"name": "No Helmet",          "slot": "head",      "rarity": "common",   "art": "res://art/characters/paperdoll/head/messy_hair.png", "icon": "res://art/ui/icons/hair_short.png",        "armor": 0},
+		"nasal_helm":        {"name": "Nasal Helm",         "slot": "head",      "rarity": "uncommon", "art": "res://art/characters/paperdoll/head/nasal_helm.png", "icon": "res://art/ui/icons/iron_helm.png",        "armor": 2},
+		"great_helm":        {"name": "Gilded Great Helm",  "slot": "head",      "rarity": "epic",     "art": "res://art/characters/paperdoll/head/great_helm.png", "icon": "res://art/ui/icons/gilded_helm.png",        "armor": 5},
+
+		"linen_tunic":       {"name": "Linen Tunic",        "slot": "chest",     "rarity": "common",   "art": "res://art/characters/paperdoll/chest/linen_tunic.png", "icon": "res://art/ui/icons/villager_tunic.png",      "armor": 1},
+		"mail_shirt":        {"name": "Mail Shirt",         "slot": "chest",     "rarity": "uncommon", "art": "res://art/characters/paperdoll/chest/mail_shirt.png", "icon": "res://art/ui/icons/chainmail.png",       "armor": 4},
+		"gilded_plate":      {"name": "Gilded Plate",       "slot": "chest",     "rarity": "epic",     "art": "res://art/characters/paperdoll/chest/gilded_plate.png", "icon": "res://art/ui/icons/gilded_plate.png",     "armor": 9},
+
+		"cloth_trousers":    {"name": "Cloth Trousers",     "slot": "legs",      "rarity": "common",   "art": "res://art/characters/paperdoll/legs/cloth_trousers.png", "icon": "res://art/ui/icons/cloth_trousers.png",    "armor": 0},
+		"mail_chausses":     {"name": "Mail Chausses",      "slot": "legs",      "rarity": "uncommon", "art": "res://art/characters/paperdoll/legs/mail_chausses.png", "icon": "res://art/ui/icons/chainmail.png",     "armor": 2},
+		"plate_greaves":     {"name": "Plate Greaves",      "slot": "legs",      "rarity": "epic",     "art": "res://art/characters/paperdoll/legs/plate_greaves.png", "icon": "res://art/ui/icons/plate_greaves.png",     "armor": 4},
+
+		"wooden_club":       {"name": "Wooden Club",        "slot": "main_hand", "rarity": "common",   "art": "res://art/characters/paperdoll/main_hand/wooden_club.png", "icon": "res://art/ui/icons/wood_club.png",       "damage": 3},
+		"rusty_sword":       {"name": "Rusty Sword",        "slot": "main_hand", "rarity": "common",   "art": "res://art/characters/paperdoll/main_hand/rusty_sword.png", "icon": "res://art/ui/icons/rusty_sword.png",       "damage": 4},
+		"arming_sword":      {"name": "Arming Sword",       "slot": "main_hand", "rarity": "uncommon", "art": "res://art/characters/paperdoll/main_hand/arming_sword.png", "icon": "res://art/ui/icons/iron_sword.png",      "damage": 6},
+		"glowing_longsword": {"name": "Glowing Longsword",  "slot": "main_hand", "rarity": "epic",     "art": "res://art/characters/paperdoll/main_hand/glowing_longsword.png", "icon": "res://art/ui/icons/epic_sword.png", "damage": 12},
+
+		"round_shield":      {"name": "Round Shield",       "slot": "off_hand",  "rarity": "uncommon", "art": "res://art/characters/paperdoll/off_hand/round_shield.png", "icon": "res://art/ui/icons/wood_shield.png",  "armor": 2, "action": "Brace"},
+		"gilded_shield":     {"name": "Gilded Shield",      "slot": "off_hand",  "rarity": "epic",     "art": "res://art/characters/paperdoll/off_hand/gilded_shield.png", "icon": "res://art/ui/icons/iron_shield.png", "armor": 4, "action": "Brace"},
+
+		"red_cape":          {"name": "Tattered Red Cape",  "slot": "cape",      "rarity": "common",   "art": "res://art/characters/paperdoll/cape/red_cape.png", "icon": "res://art/ui/icons/cloak.png"},
+		"royal_cape":        {"name": "Royal Cape",         "slot": "cape",      "rarity": "epic",     "art": "res://art/characters/paperdoll/cape/royal_cape.png", "icon": "res://art/ui/icons/cloak.png"}
+	}
+}
