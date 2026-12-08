@@ -4,12 +4,15 @@ The permanent technical spec for character art in Town RPG. Give this file to Ch
 or any other art tool together with the reference image, and the results can be cleaned up and
 put into Godot without redesigning the character system.
 
-- **Status:** v1, December 2026. Approved values are in **bold**. Change them only by editing this
-  file in a pull request.
+- **Status:** v2, December 2026: **Style D, limited-frame high-angle pixel art** (approved by
+  Justin). Few frames per animation, 4 directions, consistency over complexity. Approved values
+  are in **bold**. Change them only by editing this file in a pull request.
+- **Core principle:** consistency matters more than animation complexity. Recognisable movement,
+  consistent proportions, reusable equipment, reliable timing, fast production.
 - **Style anchor:** Justin's PixelLab knight (`art/characters/whole/knight_anchor.png`, 64×64,
   8 directions).
 - **Checklist of every asset to make:** [`docs/character-asset-checklist.md`](docs/character-asset-checklist.md).
-- **Quick start for ChatGPT walking animations:** section 12.
+- **Ready-to-paste ChatGPT prompt:** section 12.
 
 ---
 
@@ -36,7 +39,7 @@ only). What changes:
 2. **Sheet layout flips.** Today: columns = directions, rows = frames, one file per item. New:
    **one file per item per animation, rows = directions, columns = frames.** Animations have
    different frame counts, and this layout handles that cleanly.
-3. **One fake walk frame → six named animations** (idle, walk, slash, bow, hurt, death), driven by
+3. **One fake walk frame → six named animations** (idle, walk, slash, bow, hurt, death; 2–4 frames each), driven by
    one clock inside `PaperDoll` plus a small `data/animations.json`.
 4. **Hair becomes its own layer.** Today hair is a "head" item ("No Helmet" = `messy_hair`), so
    putting on a helmet removes your hair choice. Your list has "Head and hair" as one layer; this
@@ -60,8 +63,8 @@ only). What changes:
 
 - **Frame: 96 × 96 px.** Every layer, every animation, every direction uses this size. No
   exceptions, not even for long weapons; it's what keeps the layers aligned.
-- **Character height: about 60 px** from the soles of the feet to the top of the head (same as the
-  knight and the mannequin), on **32 × 32 px** ground tiles.
+- **Visible character: about 62 × 62 px** (about 60 px from the soles to the top of the head, like
+  the knight reference), on **32 × 32 px** ground tiles. Same scale for every character in the game.
 - **Why 96:** the body sits in the middle 32–40 px. The extra room is for weapons and poses:
   20 px above the head for an overhead swing, 30+ px to each side for a sword or spear, and 16 px
   under the feet for a body falling over in the death animation. 128 would also work but makes
@@ -92,22 +95,24 @@ only). What changes:
 
 ### 3.1 Animations
 
-| Name (file name) | Frames | Speed | Loops | Event frame | Notes |
+Limited-frame animation: each animation uses as few frames as it takes to read clearly. Godot
+handles movement between cells, positioning and game logic.
+
+| Name (file name) | Frames | Speed | Loops | Event frame | What each frame shows |
 |---|---|---|---|---|---|
-| **`idle`** | **4** | 6 fps | yes | — | Breathing; shoulders move 1 px. |
-| **`walk`** | **6** | 10 fps (run: 14 fps, same frames) | yes | — | Full cycle: contact R, down, pass, contact L, down, pass. |
-| **`slash`** | **6** | 12 fps | no | hit = frame 4 | Wind-up (1–2), swing (3–4), follow-through (5), recover (6). One-handed; shield arm stays guarding. Spear uses this too (as a sweep). |
-| **`bow`** | **6** | 10 fps | no | release = frame 5 | Raise (1), nock (2), draw (3–4), release (5), recover (6). Two-handed: off-hand item is hidden. |
-| **`hurt`** | **3** | 10 fps | no | — | Flinch back, hold, recover. |
-| **`death`** | **6** | 8 fps | no, holds last frame | — | Stagger, fall, lie still. The last frame must stay inside the frame and above y = 95. |
+| **`idle`** | **2** | 6 fps | yes | — | Subtle breathing: shoulders and upper body move 1 px. Feet stay still. |
+| **`walk`** | **4** | 10 fps (run: same frames, faster) | yes | — | 1 right foot forward, 2 legs passing, 3 left foot forward, 4 legs passing. Arms swing opposite to the legs. No sliding, no size change. |
+| **`slash`** | **4** | 12 fps | no | **hit = frame 3** | 1 sword pulled back, 2 swing begins, 3 sword crosses the front of the body (impact), 4 recover. Shield arm stays guarding. The spear uses this too. |
+| **`bow`** | **4** | 10 fps | no | **release = frame 3** | 1 raise bow, 2 draw, 3 release, 4 recover. Two-handed: the off-hand item is hidden. |
+| **`hurt`** | **2** | 10 fps | no | — | 1 recoil, upper body flinches; 2 back to a neutral stance. |
+| **`death`** | **4** | 8 fps | no, holds the last frame | — | 1 loses balance, 2 falling, 3 hits the ground, 4 lying still. Stays inside the frame. |
 
-Total **31 frames per direction** for a full layer.
+Total **20 frames per direction** for a full layer (80 for 4 directions).
 
-- **Spear thrust (decision for you):** this spec has the spear use `slash`. If you want a real
-  thrust, add a `thrust` animation (6 frames, hit = frame 4) **before** production starts, because
-  the body and every armour layer would need it too (6 more frames per direction each).
-- More animations later (run, cast, block) are added as new files with the same rules; nothing
-  existing has to be redrawn.
+- Combat applies damage when the clock reaches the event frame (`anim_event("hit")`,
+  `anim_event("release")`).
+- More animations later (thrust, cast, block, a real run) are new files with the same rules;
+  nothing existing gets redrawn.
 
 ### 3.2 Which layers need which animations
 
@@ -124,7 +129,8 @@ Armour and the body need every animation. Hand items only need the ones they're 
 
 - **Row order (fixed forever): 0 S, 1 SW, 2 W, 3 NW, 4 N, 5 NE, 6 E, 7 SE.** This is the order the
   game already uses.
-- **Minimum production: 4 directions (S, W, N, E).** Preferred final: all 8.
+- **Production: 4 directions (S, W, N, E).** Diagonals only if needed later. Moving diagonally
+  uses the closest of the four.
 - **Every sheet always has 8 rows**, even in 4-direction production: fill rows 0, 2, 4, 6 and
   leave rows 1, 3, 5, 7 fully transparent. The game uses the nearest filled direction until the
   diagonals exist. Adding diagonals later = filling empty rows, no renaming, no code change.
@@ -135,8 +141,9 @@ Armour and the body need every animation. Hand items only need the ones they're 
 
 - **One PNG per layer, per item, per animation.**
 - **Columns = frames** (left to right, frame 1 first). **Rows = directions** (order above).
-- Sheet size = (96 × frames) wide, 96 × 8 = **768 px tall**. Examples: `idle.png` 384×768,
-  `walk.png` 576×768, `hurt.png` 288×768.
+- Sheet size = (96 × frames) wide, 96 × 8 = **768 px tall**. Examples: `idle.png` 192×768,
+  `walk.png` 384×768, `hurt.png` 192×768. (Diagonal rows stay empty for now; Claude fills
+  the layout, artists don't need to.)
 - Sprite sheets, not loose PNGs per frame: fewer files, and Godot slices them with
   `hframes`/`vframes`. (Raw AI output can be loose frames; cleanup packs them into sheets.)
 
@@ -259,21 +266,24 @@ Keep the current architecture; it's already the simplest one that works.
 
 ### 8.1 Which tool for what
 
-- **PixelLab: animated body and gear layers.** It makes 4/8-direction characters, animates them,
-  and has equipment tools (wear an item, put equipment on an animation, split an outfit into
-  separate items, fit hair under headwear), so it's the best fit for aligned paper-doll layers.
-  Confirm in the pilot batch that its split items come out on the same canvas and frames as the body.
-- **ChatGPT: icons, concept art, and whole-sprite walk cycles for NPCs and monsters** (section 12).
-  It can't keep separate gear layers pixel-aligned over 31 frames × 8 directions, so don't use it
-  for paper-doll layers.
-- **Fallback for any tool that can only draw a dressed character:** generate the dressed animation
-  starting from the *exact* base-body frames (same poses), and Claude extracts the gear layer by
-  taking only the pixels that differ from the base body, then cleans it up.
+- **ChatGPT: placeholder batches of everything** (characters, NPCs, enemies, gear, props),
+  following this standard with the prompt in section 12. Placeholder quality is fine: the goal is a
+  playable game. Claude cuts the sheets up and puts them in.
+- **PixelLab: final characters and gear layers** later. It makes 4-direction characters, animates
+  them, and has equipment tools (wear an item, put equipment on an animation, split an outfit into
+  items) for aligned paper-doll layers.
+- **ChatGPT also:** art direction, prompts, concepts and quality checks.
+- **Claude:** background removal, frame alignment, sprite-sheet packing, validation and Godot
+  integration.
+- **Gear from a tool that can only draw a dressed character:** generate the dressed animation from
+  the *exact* base-body frames (same poses), and Claude extracts the gear layer by keeping only
+  the pixels that differ from the base body.
 
 ### 8.2 The order things are made in (consistency comes from this order)
 
-1. **Base body (male) first, all six animations, all directions.** This is the rig. Nothing else
-   starts until it passes validation in game.
+1. **Base body (male) first: approve the high-angle look and proportions, then idle, walk,
+   slash, hurt, death (and bow), in S, W, N, E.** This is the rig. Validate it in game before
+   anything else.
 2. **Female body** drawn over the male rig's outline (same frames, same silhouette).
 3. **Every gear item is made on top of the male body's exact frames**, one item at a time, never
    freehand. That's what keeps the anchor, pose and hand positions identical.
@@ -285,7 +295,7 @@ Keep the current architecture; it's already the simplest one that works.
 
 > Pixel art game sprite for a dark, gritty medieval fantasy tactics RPG. High-angle top-down
 > three-quarter view (camera about 60° down: you see the top of the head and shoulders and the
-> front of the body). Realistic proportions, not chibi. Character about 60 pixels tall.
+> front of the body). Realistic adult proportions, not chibi. Character about 62 pixels tall.
 > 1-pixel dark outline, muted earthy palette (browns, greys, dull greens, worn steel), soft light
 > from the top left, high-bit detailed shading, crisp hard pixels with no blur, no anti-aliasing,
 > no painted shadow on the ground. Match the attached knight reference in proportions, detail level
@@ -297,8 +307,8 @@ Keep the current architecture; it's already the simplest one that works.
 > short cropped hair, neutral face, wearing only a plain dark-grey undershirt and shorts, bare
 > feet, empty hands relaxed at the sides, standing on the ground point. Same silhouette as the
 > attached rig [for the female body: attach the male body].
-> Animation: [idle / walk / slash / bow / hurt / death] — [description from section 3.1].
-> Directions: [S, W, N, E] (or all 8). Canvas 96×96 per frame, feet bottom on row 79, centred at x 48.
+> Animation: [idle / walk / slash / bow / hurt / death] — [frames from section 3.1].
+> Directions: south, west, north, east. Canvas 96×96 per frame, feet bottom on row 79, centred at x 48.
 
 **Equipment item on the body:**
 
@@ -336,15 +346,14 @@ Claude does these (tools to be added under `tools/`):
 
 ## 10. Production volume (so the size of the job is clear)
 
-| | Frames per direction | 4 directions | 8 directions |
-|---|---|---|---|
-| Full layer (body, hair, head, chest, legs, back) | 31 | 124 | 248 |
-| Sword, spear, shield (no `bow`) | 25 | 100 | 200 |
-| Bow (no `slash`) | 25 | 100 | 200 |
+| | Frames per direction | 4 directions |
+|---|---|---|
+| Full layer (body, hair, head, chest, legs, back) | 20 | 80 |
+| Sword, spear, shield (no `bow`) | 16 | 64 |
+| Bow (no `slash`) | 16 | 64 |
 
-First batch (2 bodies, 3 hair, 3 head, 3 chest, 3 legs, 1 back = 15 full layers; 5 hand items +
-2 shields = 7 partial layers): about **2,560 frames at 4 directions, 5,120 at 8.** That's why the
-pilot below comes first.
+All 22 layers in the checklist: 15 full × 80 + 7 hand items × 64 = **about 1,650 frames**.
+A whole-sprite NPC or enemy with idle, walk, slash, hurt and death is 64 frames.
 
 ## 11. Asset validation checklist
 
@@ -363,61 +372,80 @@ A layer is accepted only if every box is ticked:
 - [ ] Matches the knight reference: outline, palette, light direction, detail level.
 - [ ] No ground shadow painted in.
 - [ ] Icon exists at `art/ui/icons/<item_id>.png`, 32×32, transparent.
-- [ ] Looks right in game: walk all 8 directions, play every animation, swap the item on and off
-      mid-animation.
+- [ ] Looks right in game: walk in all 4 directions (diagonals use the nearest), play every
+      animation, swap the item on and off mid-animation.
 
-## 12. Quick start: ChatGPT walking animations for the current characters
+## 12. Ready-to-paste ChatGPT prompt (Style D placeholder batches)
 
-Use this now for the **whole-sprite** characters already in the game (village elder / Brom,
-warrior, knight, brigand, dark knight captain, wolf). They're single images, not layers, so
-ChatGPT can do them. (The paper-doll player body should come from PixelLab, section 8.1.)
+Paste everything in the box into ChatGPT once, attach the knight reference and the approved
+base body, then ask for one sheet at a time with the request lines below it.
 
-**Do one character and one direction per request.** Attach that character's current sprite (the
-facing you want) as the reference.
+```
+You're making placeholder pixel art for my 2D medieval fantasy RPG. Follow this standard for
+every image.
 
-> [style block from 8.3]
-> Create a 6-frame walking animation of the attached character, facing [south / west / north /
-> east], as a single horizontal strip of 6 frames side by side, evenly spaced, each frame the same
-> size, on a flat #FF00FF magenta background with no shadow, glow or gradient.
-> Keep the character identical in every frame: same size, outfit, colours, outline and proportions
-> as the reference. Only the legs, arms and a slight 1-pixel body bob change.
-> The feet stay on the same ground line in every frame, and the character doesn't move left or
-> right across the frame (it walks in place).
-> Frames: 1 right foot forward touching down, 2 weight down on right foot, 3 left leg passing,
-> 4 left foot forward touching down, 5 weight down on left foot, 6 right leg passing. Arms swing
-> opposite to the legs. [Weapon/shield: stays in the same hand in every frame.]
-> Crisp pixel art, hard edges, no blur, no anti-aliasing.
+STYLE: dark, gritty medieval fantasy pixel art. High-angle top-down three-quarter view: the camera
+looks down about 60 degrees but still shows the front of the character; the top of the head,
+shoulders, upper body and feet are visible. Loosely match the attached knight. Crisp hard-edged
+pixels, dark 1-pixel outlines, muted earthy colours, restrained shading, light from the upper
+left. Realistic adult proportions, not chibi. Every character the same scale, about 62 pixels
+tall. No blur, no anti-aliasing, no ground shadows.
 
-For the wolf, replace the frame list with: "a 6-frame four-legged trot cycle: diagonal leg pairs
-move together, head level, tail relaxed."
+SHEET LAYOUT (one character + one animation per image):
+- 4 rows = directions, top to bottom: south (facing camera), west (facing left), north (facing
+  away), east (facing right). Never mirror one direction to make another.
+- Columns = the animation's frames, left to right.
+- Every figure the same size, evenly spaced on a clean grid, with a clear gap around each one.
+- The feet stay on the same ground line in every frame; the character animates in place.
+- Flat solid #FF00FF magenta background. No labels, text, numbers, grid lines or UI.
+- Keep the character identical in every frame and direction: same outfit, colours and
+  proportions. Weapons in the right hand, shields on the left arm, bows in the left hand.
 
-**What to send back:** save each strip as `<character>_walk_<direction>.png`
-(e.g. `brigand_walk_west.png`) in `art/incoming/walk/`. Claude then finds the pixel grid, keys out
-the magenta, lines every frame up on the feet anchor, and packs them into
-`art/characters/whole/<character>/walk.png` (rows S, SW, W, NW, N, NE, E, SE; diagonals empty
-until made).
+ANIMATIONS (limited-frame: few frames, clear poses):
+- idle, 2 frames: subtle breathing, shoulders rise 1 pixel, feet still.
+- walk, 4 frames: 1 right foot forward, 2 legs passing, 3 left foot forward, 4 legs passing.
+  Arms swing opposite to the legs. No sliding.
+- slash, 4 frames: 1 sword pulled back, 2 swing begins, 3 sword crosses the front of the body,
+  4 recover.
+- bow, 4 frames: 1 raise bow, 2 draw string, 3 release arrow, 4 recover.
+- hurt, 2 frames: 1 recoil with the upper body flinching, 2 back to neutral.
+- death, 4 frames: 1 loses balance, 2 falling, 3 hits the ground, 4 lying still.
+- Four-legged animals use the same counts: walk = 4-frame trot, slash = 4-frame bite or lunge.
 
-Start with **S, W, N, E** for one character, check it in game, then do the rest.
+FILE NAMES: <character>_<animation>.png, for example brigand_walk.png. If you can save files,
+put them in art/incoming/styleD/.
 
-## 13. Recommended first production batch (the pilot)
+Make one sheet per reply, then wait for "next".
+```
 
-**Goal:** prove the whole pipeline (generation → cleanup → Godot) on a small set before making
-thousands of frames.
+**Request lines, in order** (send one at a time, e.g. "male_base: walk"):
 
-**Generate together, in this order, all from the same base-body frames:**
+1. **male_base** (the approved base body: dark sleeveless undershirt, dark shorts, bare feet):
+   idle, walk, slash (holding a rusty sword), hurt, death. *This is the first playable
+   character; stop here and let Claude put it in the game before going on.*
+2. **male_base**: bow (holding a plain bow).
+3. **Whole-sprite NPCs** (idle and walk only): elder (Brom), blacksmith, farmer, merchant,
+   woman_villager, child, town_guard.
+4. **Enemies** (idle, walk, slash, hurt, death): brigand, brigand_archer (bow instead of slash),
+   bandit_torch, dark_knight_captain, skeleton, wolf, giant_rat.
+5. **Party outfits on the male base body** (idle, walk, slash, hurt, death): villager (tunic,
+   rusty sword), soldier (iron helmet, chainmail, iron sword, iron shield), archer (leather cap,
+   tunic, bow instead of slash), spearman (iron helmet, chainmail, spear), hero (gilded helmet,
+   gilded plate, glowing sword, cloak).
 
-1. **Male base body**: all 6 animations, 4 directions (S, W, N, E). Everything else is drawn on these exact frames.
-2. **hair_short**: all 6 animations.
-3. **tunic** (chest): all 6.
-4. **cloth_pants** (legs, with shoes): all 6.
-5. **rusty_sword** (main hand): idle, walk, slash, hurt, death.
-6. **wood_shield** (off hand): idle, walk, slash, hurt, death.
-7. **bow** (main hand): idle, walk, bow, hurt, death.
-8. Icons for items 2–7 (the ChatGPT stock icons in `art/ui/icons/` can be used if they pass validation).
+Claude cuts each sheet into 96×96 frames on the anchor and wires them into the game. Whole
+sprites go to `art/characters/whole/<name>/<animation>.png`.
 
-That's the villager starter outfit plus both attack types: every animation and every layer type
-except head gear and back gets tested. About 870 frames.
+## 13. First playable character (the pilot)
 
-**Then:** Claude makes the code PR from section 7 and puts the pilot in game. If it holds up
-(swapping sword ↔ bow mid-walk, no gaps, nothing sliding), batch 2 is the rest of the list in
-[`docs/character-asset-checklist.md`](docs/character-asset-checklist.md), then the 4 diagonal directions for everything.
+**Goal:** one complete character working in Godot with a sword before anything else.
+
+1. **Male base body**, S, W, N, E: idle (2), walk (4), slash (4), hurt (2), death (4).
+2. **rusty_sword** on those exact frames: the same five animations.
+
+About 128 frames. ChatGPT placeholders can stand in (request line 1 in section 12, with the sword
+drawn in); PixelLab versions replace them later.
+
+**Then:** Claude makes the code PR from section 7 (one clock, 96×96 sheets, 4 directions, impact
+event) and puts the pilot in game. Once it works, expand with armour, shields, the bow and the
+other characters from [`docs/character-asset-checklist.md`](docs/character-asset-checklist.md).
