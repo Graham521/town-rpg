@@ -1,0 +1,35 @@
+# Garrick, the blacksmith. Works at the anvil east of the fire.
+# How this file works (edit freely, then run the game again; no code needed):
+#   [start]                 where a conversation begins
+#   [start ? some_flag]     a start used only when the condition is true. The game picks the
+#                           FIRST [start] whose condition is true, top to bottom, so special cases go first.
+#   [other_name]            any other part of the conversation, reached by a choice or ->
+#   Name: text              a line said by Name. A line with no "Name:" is said by the person you talk to.
+#   > Choice text -> part   a choice for the player, and the part it leads to (-> end closes the talk)
+#   > Choice {condition} -> part   a choice that only shows when the condition is true
+#   -> part                 jump straight to another part
+#   @set flag  @clear flag  @quest start quest_id  @give item_id  @gold 10
+#
+# Conditions: flag, !flag (not set), a & b (both), quest:id (in progress), done:id (finished).
+# Automatic flags: talked_<file name> after you first talk to someone, <chest id>_opened for chests
+# (the chest on the ridge is ridge_chest, so its flag is ridge_chest_opened).
+# Lines marked (Placeholder) are yours to rewrite.
+
+[start ? quest:mara_stores & !asked_garrick_iron]
+Mara sent you? Ha. Tell her: two bars of iron and a bucket of nails. That's the lot.
+@set asked_garrick_iron
+> I'll tell her. -> end
+
+[start ? ridge_chest_opened]
+That rusty thing? Keep it oiled. I'll do better when the forge is built.
+> Goodbye. -> end
+
+[start]
+Garrick. I was the smith in the old town, before... well.
+An anvil and a fire, that's all I've got. Bring me iron and a roof and I'll make you real gear.
+> What can you make? -> wares
+> Goodbye. -> end
+
+[wares]
+(Placeholder) Nothing yet. Once the forge is up: swords, mail, shields. Write his shop talk here.
+-> end

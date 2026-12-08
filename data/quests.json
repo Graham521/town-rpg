@@ -1,0 +1,22 @@
+{
+  "ridge_chest": {
+    "name": "The chest on the ridge",
+    "giver": "Brom",
+    "description": "Brom says Old Tomas left a chest up on the ridge, out the south gate and east of the path.",
+    "steps": [
+      {"text": "Find the chest on the ridge south of the gate", "done_when": "ridge_chest_opened"},
+      {"text": "Tell Brom what you found", "done_when": "ridge_reported"}
+    ],
+    "reward": {"gold": 10, "items": []}
+  },
+  "mara_stores": {
+    "name": "Counting the stores",
+    "giver": "Mara",
+    "description": "Mara wants to know how much iron Garrick has left.",
+    "steps": [
+      {"text": "Ask Garrick how much iron he has", "done_when": "asked_garrick_iron"},
+      {"text": "Tell Mara", "done_when": "mara_stores_reported"}
+    ],
+    "reward": {"gold": 5, "items": []}
+  }
+}
