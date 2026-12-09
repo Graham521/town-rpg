@@ -11,6 +11,30 @@
       0,
       25,
       20
+    ],
+    [
+      5,
+      6,
+      6,
+      5
+    ],
+    [
+      5,
+      14,
+      6,
+      5
+    ],
+    [
+      39,
+      6,
+      6,
+      5
+    ],
+    [
+      39,
+      14,
+      6,
+      5
     ]
   ],
   "things": [
@@ -198,7 +222,8 @@
         8,
         20
       ],
-      "facing": 0
+      "facing": 0,
+      "ally": true
     },
     {
       "type": "figure",
@@ -207,7 +232,8 @@
         26,
         22
       ],
-      "facing": 0
+      "facing": 0,
+      "ally": true
     },
     {
       "type": "figure",
@@ -216,7 +242,8 @@
         20,
         23
       ],
-      "facing": 0
+      "facing": 0,
+      "ally": true
     },
     {
       "type": "figure",
@@ -225,7 +252,8 @@
         30,
         20
       ],
-      "facing": 0
+      "facing": 0,
+      "ally": true
     },
     {
       "type": "prop",
@@ -264,21 +292,23 @@
       ]
     },
     {
-      "type": "figure",
-      "art": "res://art/characters/whole/skeleton.png",
+      "type": "enemy",
+      "unit": "skeleton",
       "cell": [
         5,
         42
       ],
+      "group": "pillar_skeleton",
       "facing": 0
     },
     {
-      "type": "figure",
-      "art": "res://art/characters/whole/giant_rat.png",
+      "type": "enemy",
+      "unit": "giant_rat",
       "cell": [
         38,
         44
       ],
+      "group": "pond_rats",
       "facing": 2
     },
     {
@@ -298,49 +328,138 @@
       ]
     },
     {
-      "type": "figure",
-      "art": "res://art/characters/whole/brigand.png",
+      "type": "enemy",
+      "unit": "brigand",
       "cell": [
         15,
         47
       ],
+      "group": "brigand_camp",
       "facing": 7
     },
     {
-      "type": "figure",
-      "art": "res://art/characters/whole/dark_knight_captain.png",
-      "cell": [
-        18,
-        48
-      ],
-      "facing": 2
-    },
-    {
-      "type": "figure",
-      "art": "res://art/characters/whole/wolf.png",
+      "type": "enemy",
+      "unit": "wolf",
       "cell": [
         16,
         50
       ],
+      "group": "camp_wolf",
       "facing": 4
     },
     {
-      "type": "figure",
-      "art": "res://art/characters/whole/brigand_archer.png",
+      "type": "enemy",
+      "unit": "brigand_archer",
       "cell": [
         14,
         47
       ],
+      "group": "brigand_camp",
       "facing": 6
     },
     {
-      "type": "figure",
-      "art": "res://art/characters/whole/bandit_torch.png",
+      "type": "enemy",
+      "unit": "bandit_torch",
       "cell": [
         17,
         46
       ],
+      "group": "brigand_camp",
       "facing": 0
+    },
+    {
+      "type": "plot",
+      "id": "plot_west_1",
+      "cell": [
+        7,
+        9
+      ],
+      "size": [
+        4,
+        3
+      ]
+    },
+    {
+      "type": "plot",
+      "id": "plot_west_2",
+      "cell": [
+        7,
+        17
+      ],
+      "size": [
+        4,
+        3
+      ]
+    },
+    {
+      "type": "plot",
+      "id": "plot_east_1",
+      "cell": [
+        41,
+        9
+      ],
+      "size": [
+        4,
+        3
+      ]
+    },
+    {
+      "type": "plot",
+      "id": "plot_east_2",
+      "cell": [
+        41,
+        17
+      ],
+      "size": [
+        4,
+        3
+      ]
+    },
+    {
+      "type": "plot",
+      "id": "plot_south_1",
+      "cell": [
+        19,
+        17
+      ],
+      "size": [
+        3,
+        2
+      ]
+    },
+    {
+      "type": "plot",
+      "id": "plot_south_2",
+      "cell": [
+        30,
+        17
+      ],
+      "size": [
+        3,
+        2
+      ]
+    },
+    {
+      "type": "bed",
+      "cell": [
+        13,
+        11
+      ]
+    },
+    {
+      "type": "bed",
+      "cell": [
+        35,
+        11
+      ]
+    },
+    {
+      "type": "exit",
+      "cell": [
+        24,
+        51
+      ],
+      "to": "darkwood_deep"
     }
   ]
 }

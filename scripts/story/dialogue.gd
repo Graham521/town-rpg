@@ -21,15 +21,22 @@ static func path_for(dialogue_id: String) -> String:
 
 
 static func load_dialogue(dialogue_id: String) -> Dialogue:
-	var d := Dialogue.new()
-	d.id = dialogue_id
 	var f := FileAccess.open(path_for(dialogue_id), FileAccess.READ)
 	if f == null:
+		var d := Dialogue.new()
+		d.id = dialogue_id
 		d.missing = true
 		return d
+	return parse_text(dialogue_id, f.get_as_text())
+
+
+## Parses dialogue written in the file format (also used for villagers made up by the game).
+static func parse_text(dialogue_id: String, text: String) -> Dialogue:
+	var d := Dialogue.new()
+	d.id = dialogue_id
+	var text_lines := text.split("\n")
 	var current: Dictionary = {}
-	while not f.eof_reached():
-		var raw := f.get_line()
+	for raw in text_lines:
 		var line := raw.strip_edges()
 		if line == "" or line.begins_with("#"):
 			continue

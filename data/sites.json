@@ -1,0 +1,7 @@
+{
+  "_help": "Gathering sites for expeditions. Quests open them (requires). A villager away on an expedition doesn't work in camp. risk = chance of coming back hurt.",
+  "birch_woods": {"name": "Birch Woods",   "resource": "wood",  "amount": [6, 10], "days": 2, "risk": 0.10, "desc": "Close and quiet. Good timber."},
+  "berry_vale":  {"name": "Berry Vale",    "resource": "food",  "amount": [6, 10], "days": 2, "risk": 0.05, "desc": "Berries, roots and the odd rabbit."},
+  "stone_ridge": {"name": "Stone Ridge",   "resource": "stone", "amount": [5, 9],  "days": 3, "risk": 0.15, "requires": "done:brigand_camp", "desc": "Safe now the brigands are gone."},
+  "iron_hollow": {"name": "Iron Hollow",   "resource": "iron",  "amount": [3, 6],  "days": 3, "risk": 0.25, "requires": "done:old_crypt", "desc": "Old iron workings below the crypt."}
+}

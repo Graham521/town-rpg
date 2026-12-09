@@ -20,16 +20,42 @@ Mara sent you? Ha. Tell her: two bars of iron and a bucket of nails. That's the 
 @set asked_garrick_iron
 > I'll tell her. -> end
 
-[start ? ridge_chest_opened]
-That rusty thing? Keep it oiled. I'll do better when the forge is built.
-> Goodbye. -> end
+[start ? in_party:Garrick]
+Lead on. My hammer's as good on a skull as on an anvil.
+> Go back to camp, Garrick. -> dismiss
+> Let's go. -> end
+
+[start ? built:forge]
+The forge is lit. Bring iron and I'll make you something worth wearing.
+-> menu
 
 [start]
 Garrick. I was the smith in the old town, before... well.
 An anvil and a fire, that's all I've got. Bring me iron and a roof and I'll make you real gear.
-> What can you make? -> wares
+-> menu
+
+[menu]
+> Use the forge. {built:forge} -> craft
+> What do you need? {!quest:build_forge & !done:build_forge} -> forge_quest
+> Join my honor guard. {can_recruit:Garrick} -> recruit
 > Goodbye. -> end
 
-[wares]
-(Placeholder) Nothing yet. Once the forge is up: swords, mail, shields. Write his shop talk here.
+[forge_quest]
+A forge. Wood and stone, a plot to put it on, and the workers to build it.
+Pick a plot by the tents and tell the council it's a forge.
+@quest start build_forge
+-> end
+
+[craft]
+@open craft
+-> end
+
+[recruit]
+@recruit Garrick
+Right. I'll bring the hammer.
+-> end
+
+[dismiss]
+@dismiss Garrick
+Back to the anvil, then.
 -> end

@@ -22,9 +22,9 @@ func is_open() -> bool:
 
 
 ## Talk to someone using res://dialogue/<dialogue_id>.txt.
-func start(speaker: String, dialogue_id: String) -> void:
+func start(speaker: String, dialogue_id: String, text := "") -> void:
 	_speaker = speaker
-	_dlg = Dialogue.load_dialogue(dialogue_id)
+	_dlg = Dialogue.parse_text(dialogue_id, text) if text != "" else Dialogue.load_dialogue(dialogue_id)
 	_simple.clear()
 	hud.show_line(speaker, "")
 	_open = true

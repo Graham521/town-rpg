@@ -1,0 +1,11 @@
+{
+  "_help": "What Garrick can make once the Forge is built. cost = resources from the town stores (and gold).",
+  "arming_sword":  {"cost": {"iron": 3, "wood": 1}},
+  "nasal_helm":    {"cost": {"iron": 2}},
+  "mail_shirt":    {"cost": {"iron": 5}},
+  "mail_chausses": {"cost": {"iron": 3}},
+  "round_shield":  {"cost": {"wood": 3, "iron": 1}},
+  "red_cape":      {"cost": {"food": 2, "gold": 10}},
+  "gilded_plate":  {"cost": {"iron": 10, "gold": 120}, "requires": "done:old_crypt"},
+  "great_helm":    {"cost": {"iron": 6, "gold": 60}, "requires": "done:old_crypt"}
+}

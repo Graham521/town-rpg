@@ -21,7 +21,7 @@ const GROUND := [
 const OBJECT_DIRS := ["res://art/placeholder/buildings", "res://art/town", "res://art/props",
 		"res://art/placeholder/props", "res://art/placeholder/nature"]
 const CHARACTER_DIR := "res://art/characters/whole"
-const TOOLS := ["Ground", "Height", "Object", "Character", "Villager", "Chest", "Exit", "Start", "Erase"]
+const TOOLS := ["Ground", "Height", "Object", "Character", "Villager", "Enemy", "Chest", "Plot", "Exit", "Start", "Erase"]
 
 var main: Node
 var active := false
@@ -67,6 +67,11 @@ var _villager_list: ItemList
 var _chest_gold: SpinBox
 var _chest_items: LineEdit
 var _exit_pick: OptionButton
+var _enemy_list: ItemList
+var _enemy_ids: Array[String] = []
+var _enemy_group: LineEdit
+var _plot_w: SpinBox
+var _plot_h: SpinBox
 var _option_pages: Dictionary = {}
 
 
@@ -225,6 +230,12 @@ func _describe(t: Dictionary) -> String:
 			return "chest %s (%d gold)" % [t.get("id", "?"), int(t.get("gold", 0))]
 		"exit":
 			return "exit to " + str(t.get("to", "?"))
+		"enemy":
+			return "enemy %s (group %s)" % [t.get("unit", "?"), t.get("group", "?")]
+		"plot":
+			return "plot %s" % t.get("id", "?")
+		"bed":
+			return "bed (sleep)"
 	return "object " + str(t.get("art", "")).get_file().get_basename()
 
 
@@ -340,6 +351,16 @@ func _place(c: Vector2i, erase: bool) -> void:
 			t = {"type": "npc", "name": npc_name, "art": _char_paths[sel[0]], "cell": [c.x, c.y], "facing": 0,
 				"dialogue": _slug(npc_name)}
 			_set_status("Placed %s. Save to create dialogue/%s.txt." % [npc_name, _slug(npc_name)])
+		"Enemy":
+			var sel := _enemy_list.get_selected_items()
+			var grp := _enemy_group.text.strip_edges()
+			if sel.is_empty() or grp == "":
+				_set_status("Pick an enemy and type a group name first.")
+				_undo.pop_back()
+				return
+			t = {"type": "enemy", "unit": _enemy_ids[sel[0]], "cell": [c.x, c.y], "group": _slug(grp), "facing": 0}
+		"Plot":
+			t = {"type": "plot", "id": "plot_%d_%d" % [c.x, c.y], "cell": [c.x, c.y], "size": [int(_plot_w.value), int(_plot_h.value)]}
 		"Chest":
 			var items: Array = []
 			for it in _chest_items.text.split(",", false):
@@ -712,6 +733,28 @@ func _build_option_pages() -> void:
 	for path in _char_paths:
 		_villager_list.add_item(path.get_file().get_basename(), _thumb(path, true))
 	p.add_child(_villager_list)
+	# Enemy
+	p = _page("Enemy")
+	p.add_child(_small("Enemies in the same group fight together. Beating a\ngroup sets the flag defeated_<group> (use it in quests)."))
+	_enemy_group = LineEdit.new()
+	_enemy_group.placeholder_text = "Group name, e.g. bandit_den"
+	_enemy_group.text = "group_1"
+	p.add_child(_enemy_group)
+	_enemy_list = _icon_list()
+	var units := Town.defs("units")
+	for uid in units.keys():
+		_enemy_ids.append(str(uid))
+		_enemy_list.add_item(str(units[uid].get("name", uid)), _thumb(str(units[uid].get("art", "")), true))
+	p.add_child(_enemy_list)
+	# Plot
+	p = _page("Plot")
+	p.add_child(_small("An empty building plot. In the home camp, workers\ncan build on it (E on the stakes). Size in cells:"))
+	var prow := HBoxContainer.new()
+	_plot_w = _spin(1, 8, 4)
+	_plot_h = _spin(1, 6, 3)
+	prow.add_child(_plot_w)
+	prow.add_child(_plot_h)
+	p.add_child(prow)
 	# Chest
 	p = _page("Chest")
 	p.add_child(_small("Gold inside:"))

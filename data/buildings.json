@@ -1,0 +1,12 @@
+{
+  "_help": "Buildings for the town's plots. cost = resources taken when work starts. work = build points needed (each builder adds 2 + their build skill per day). daily = resources made every day once built. housing = extra villagers the camp can hold. defense = helps in raids. art = picture placed on the plot.",
+  "farm":         {"name": "Farm",          "art": "res://art/placeholder/buildings/barn.png",         "cost": {"wood": 6},              "work": 8,  "daily": {"food": 4}, "desc": "+4 food a day"},
+  "lumber_camp":  {"name": "Lumber Camp",   "art": "res://art/placeholder/buildings/small_house.png",  "cost": {"wood": 4, "food": 2},   "work": 8,  "daily": {"wood": 3}, "desc": "+3 wood a day"},
+  "quarry":       {"name": "Quarry",        "art": "res://art/placeholder/buildings/market_stall.png", "cost": {"wood": 6},              "work": 10, "daily": {"stone": 3}, "desc": "+3 stone a day", "requires": "done:brigand_camp"},
+  "mine":         {"name": "Iron Mine",     "art": "res://art/placeholder/buildings/watchtower.png",   "cost": {"wood": 8, "stone": 6},  "work": 14, "daily": {"iron": 2}, "desc": "+2 iron a day", "requires": "done:old_crypt"},
+  "house":        {"name": "House",         "art": "res://art/placeholder/buildings/large_house.png",  "cost": {"wood": 8, "stone": 4},  "work": 10, "housing": 3, "desc": "Room for 3 more villagers"},
+  "forge":        {"name": "Forge",         "art": "res://art/placeholder/buildings/forge.png",        "cost": {"wood": 6, "stone": 6},  "work": 12, "desc": "Garrick can craft gear", "unique": true},
+  "watchtower":   {"name": "Watchtower",    "art": "res://art/placeholder/buildings/watchtower.png",   "cost": {"wood": 8, "stone": 8},  "work": 12, "defense": 4, "desc": "+4 raid defense; an archer joins camp fights"},
+  "tavern":       {"name": "Tavern",        "art": "res://art/placeholder/buildings/tavern.png",       "cost": {"wood": 10, "food": 6},  "work": 12, "morale": 5, "desc": "+5 morale for everyone each day", "unique": true},
+  "chapel":       {"name": "Chapel",        "art": "res://art/placeholder/buildings/chapel.png",       "cost": {"wood": 6, "stone": 10}, "work": 14, "heal": true, "desc": "Injured villagers heal twice as fast", "unique": true}
+}

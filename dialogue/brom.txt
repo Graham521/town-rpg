@@ -19,37 +19,81 @@
 Found the chest, did you? That sword's seen better days.
 Garrick can fix it up, once he has a proper forge. Here, for your trouble.
 @set ridge_reported
-> Thanks. -> end
+-> more
 
-[start ? done:ridge_chest]
-(Placeholder) Stay sharp out there. The brigands by the old camp won't stay quiet forever.
-> What's next for the camp? -> plans
-> Goodbye. -> end
+[start ? defeated_brigand_camp & quest:brigand_camp]
+The brigands are gone? Ha! The road south is ours again.
+Take this shield. And the Stone Ridge is safe now: send someone there from the council.
+@set brom_brigands_reported
+-> more
+
+[start ? defeated_crypt_guardian & quest:old_crypt]
+A dark knight, guarding the crypt? Then the Black Banner is closer than I feared.
+Their captain will come for us. Get ready: rest in a tent when you're prepared, and we'll face them together.
+Iron Hollow, below the crypt, is ours to mine now. Send someone from the council.
+@set brom_crypt_reported
+@quest start black_banner
+-> more
+
+[start ? done:black_banner]
+We held. Because of you, we held.
+-> more
 
 [start ? talked_brom]
-Back already? The chest is out the south gate, up on the ridge east of the path.
-> Remind me who you are. -> who
-> Goodbye. -> end
+Back again?
+-> more
 
 [start]
 Ah, you're up. Good. Welcome to what passes for a town.
 One hall, a few tents and the three of us. It's a start.
-> Who are you? -> who
+-> more
+
+[more]
 > What do you need from me? -> job
+> Hold a council. -> council
+> Who are you? -> who
 > Goodbye. -> end
 
 [who]
-(Placeholder) Brom. I led the old town council, before the war took the town.
+Brom. I led the old town council, before the war took the town.
 Now I lead a fire, three tents and a lot of worry.
--> start
+-> more
 
-[job]
-Leave the chopping and the mining to the workers, once we have some. Out there is your job.
+[council]
+Let's sit. Tell me what the workers should do.
+@open council
+-> end
+
+[job ? !done:ridge_chest & !quest:ridge_chest]
+Leave the chopping and the mining to the workers. Out there is your job.
 Old Tomas stashed a chest up on the ridge, out the south gate and east of the path. Bring back whatever's inside.
 No stairs up there, mind. You'll have to find the ramp, or jump.
 @quest start ridge_chest
-> I'll find it. -> end
-
-[plans]
-(Placeholder) Walls first, then a proper forge for Garrick. Write the camp's next goal here.
 -> end
+
+[job ? done:ridge_chest & !done:brigand_camp & !quest:brigand_camp]
+Brigands have camped south-west of the gate. They'll raid us once they learn how few we are.
+Drive them off. Take Garrick or Mara along if they'll come: ask them to join your honor guard.
+@quest start brigand_camp
+-> end
+
+[job ? done:brigand_camp & !done:darkwood & !quest:darkwood]
+With the brigands gone, follow the south road into the Darkwood. Tomas kept a hunting cache there.
+Mind the wolves.
+@quest start darkwood
+-> end
+
+[job ? done:darkwood & !done:old_crypt & !quest:old_crypt]
+The Black Banner's scouts were seen near the old crypt, at the end of the Darkwood road.
+Find out what they want there.
+@quest start old_crypt
+-> end
+
+[job ? quest:black_banner]
+They're coming. Rest in a tent when you're ready to face them.
+-> more
+
+[job]
+You have your task. Check the quest log (Q) if you've forgotten.
+Meanwhile, keep the workers busy: plots need buildings, and buildings need wood and stone.
+-> more

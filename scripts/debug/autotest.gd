@@ -25,12 +25,24 @@ func _run() -> void:
 	match scenario:
 		"play":
 			await _shot("play_start")
+			main.menu.show_title()
+			await _shot("play_title")
+			main.menu.hide_menu()
+			main.menu.show_pause()
+			await _shot("play_pause")
+			main.menu.hide_menu()
 		"talk":
 			await _talk_test()
 		"editor":
 			await _editor_test()
 		"travel":
 			await _travel_test()
+		"combat":
+			await _combat_test()
+		"town":
+			await _town_test()
+		"act1":
+			await _act1_test()
 	_check(true, "finished " + scenario)
 	var f := FileAccess.open(shots_dir + "/result_%s.txt" % scenario, FileAccess.WRITE)
 	f.store_string("\n".join(_log))
@@ -87,12 +99,11 @@ func _talk_test() -> void:
 	await _key(KEY_E)
 	await _key(KEY_E)
 	await _shot("talk_2_choices")
-	await _key(KEY_2)    # What do you need from me?
+	await _key(KEY_1)    # What do you need from me?
 	await _key(KEY_E)
 	await _key(KEY_E)
 	await _key(KEY_E)
 	_check(main.state.is_quest_active("ridge_chest"), "quest ridge_chest started")
-	await _key(KEY_E)    # I'll find it.
 	_check(not main.runner.is_open(), "dialogue closed")
 	_check(main.state.has_flag("talked_brom"), "talked_brom flag set")
 	await _shot("talk_3_quest_started")
@@ -115,7 +126,7 @@ func _talk_test() -> void:
 	await _key(KEY_E)
 	await _key(KEY_E)
 	await _shot("talk_6_brom_after")
-	await _key(KEY_E)
+	await _key(KEY_4)    # Goodbye
 	_check(main.state.is_quest_done("ridge_chest"), "quest ridge_chest done")
 	_check(main.gold == gold_before + 35, "quest reward paid")
 	# Mara's quest through Garrick
@@ -225,3 +236,175 @@ func _index_of(ob: OptionButton, text: String) -> int:
 		if ob.get_item_text(i) == text:
 			return i
 	return -1
+
+
+func _wait_battle(max_s: float) -> bool:
+	var t := 0.0
+	while main.in_battle() and t < max_s:
+		await get_tree().create_timer(0.5).timeout
+		t += 0.5
+	await _frames(10)
+	return not main.in_battle()
+
+
+func _close_windows() -> void:
+	for i in range(3):
+		if main.town_window.visible:
+			main.town_window.close()
+			await _frames(5)
+		if main.runner.is_open():
+			await _key(KEY_E)
+
+
+func _combat_test() -> void:
+	main.player.doll.equip("main_hand", "arming_sword")
+	main.player.doll.equip("chest", "mail_shirt")
+	main.state.run("recruit Mara")
+	main._on_dialogue_finished()
+	_check(main.followers.size() == 1, "Mara follows you")
+	await _teleport(Vector2i(24, 40))
+	await _shot("combat_0_follower")
+	main.auto_battles = false
+	await _teleport(Vector2i(16, 44))
+	await _frames(10)
+	_check(main.in_battle(), "walking near the brigands starts a battle")
+	await _shot("combat_1_start")
+	# play the first of your turns by hand if it's yours
+	var b: Battle = main.battle
+	if b.current != null and b.current.controlled:
+		var targets := b.targets_from(b.current, b.current.cell)
+		_check(true, "your turn: %d targets in reach, %d cells to move" % [targets.size(), b._reach.size()])
+		await _shot("combat_2_your_turn")
+		b.auto_player = true
+		b.end_turn()
+	else:
+		b.auto_player = true
+	main.auto_battles = true
+	var done := await _wait_battle(120.0)
+	_check(done, "battle ended")
+	_check(main.state.has_flag("defeated_brigand_camp"), "brigand camp defeated (xp %d, level %d)" % [main.state.xp, main.state.level])
+	await _close_windows()
+	await _shot("combat_3_after")
+
+
+func _town_test() -> void:
+	main.auto_battles = true
+	var town: Town = main.town
+	town.res = {"food": 40, "wood": 60, "stone": 40, "iron": 10}
+	town.add_to_queue("farm", "plot_west_1")
+	town.add_to_queue("forge", "plot_east_1")
+	main.refresh_plots()
+	await _teleport(Vector2i(10, 11))
+	await _shot("town_0_plots")
+	main.town_window.open("build", "plot_west_2")
+	await _shot("town_1_build_menu")
+	main.town_window.close()
+	main.town_window._tab = "town"
+	main.town_window.open("council")
+	await _shot("town_2_council")
+	main.town_window._tab = "people"
+	main.town_window.refresh()
+	await _shot("town_3_villagers")
+	main.town_window.close()
+	town.send_expedition("Mara", "birch_woods")
+	town.next_raid = 99
+	for i in range(6):
+		main.sleep()
+		await _frames(5)
+		if i == 0:
+			await _shot("town_4_report")
+		await _close_windows()
+	_check(town.has_building("farm"), "farm built")
+	_check(town.has_building("forge"), "forge built")
+	_check(main.state.has_flag("built_forge"), "built_forge flag")
+	_check(town.villager("Mara")["status"] == "camp", "Mara back from expedition")
+	await _teleport(Vector2i(10, 12))
+	await _shot("town_5_built")
+	main.town_window.open("craft")
+	await _shot("town_6_forge")
+	var bag_before: int = main.inventory.bag.size()
+	var b: Button = null
+	for row in main.town_window._body.get_children():
+		if row is HBoxContainer:
+			for c in row.get_children():
+				if c is Button and not c.disabled:
+					b = c
+					break
+		if b:
+			break
+	if b:
+		b.pressed.emit()
+	_check(main.inventory.bag.size() == bag_before + 1, "crafted an item")
+	main.town_window.close()
+	# a raid
+	town.next_raid = town.day + 1
+	main.sleep()
+	await _frames(5)
+	await _close_windows()
+	await _frames(10)
+	_check(main.in_battle(), "raid battle started")
+	await _shot("town_7_raid")
+	var done := await _wait_battle(150.0)
+	_check(done, "raid over")
+	await _close_windows()
+	# save and load
+	main.gold = 123
+	main.save_game()
+	main.gold = 5
+	main.continue_game()
+	await _frames(10)
+	_check(main.gold == 123, "save and load keep gold")
+	_check(main.town.has_building("forge"), "save and load keep buildings")
+
+
+func _act1_test() -> void:
+	main.auto_battles = true
+	main.state.level = 4
+	main.player_hp = main.max_hp()
+	main.player.doll.equip("main_hand", "arming_sword")
+	main.player.doll.equip("chest", "mail_shirt")
+	main.player.doll.equip("off_hand", "round_shield")
+	main.state.run("quest start darkwood")
+	main.enter_zone("darkwood_deep", null)
+	await _frames(10)
+	_check(main.state.has_flag("visited_darkwood_deep"), "entered the Darkwood")
+	await _shot("act1_0_darkwood")
+	main.cam.toggle_overview()
+	main.map.reveal_all()
+	main._update_hidden()
+	await _frames(30)
+	await _shot("act1_1_darkwood_map")
+	main.cam.toggle_overview()
+	main.enter_zone("old_crypt", null)
+	await _frames(10)
+	await _shot("act1_2_crypt")
+	main.map.reveal_all()
+	main._update_hidden()
+	main.cam.toggle_overview()
+	await _frames(30)
+	await _shot("act1_3_crypt_map")
+	main.cam.toggle_overview()
+	main.player_hp = main.max_hp()
+	await _teleport(Vector2i(14, 7))
+	main.start_battle("crypt_guardian")
+	await _frames(5)
+	await _shot("act1_4_guardian")
+	var done := await _wait_battle(300.0)
+	_check(done, "guardian battle over")
+	_check(main.state.has_flag("defeated_crypt_guardian"), "crypt guardian defeated")
+	await _close_windows()
+	# the Black Banner
+	main.enter_zone("home_camp", null)
+	main.player_hp = main.max_hp()
+	main.state.run("quest start black_banner")
+	main.sleep()
+	await _frames(5)
+	await _close_windows()
+	await _frames(10)
+	_check(main.in_battle(), "Black Banner raid started")
+	await _shot("act1_5_black_banner")
+	done = await _wait_battle(300.0)
+	_check(done, "Black Banner battle over")
+	await _frames(20)
+	await _shot("act1_6_end")
+	_check(main.state.has_flag("act1_complete"), "act 1 complete")

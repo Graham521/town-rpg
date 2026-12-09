@@ -1,0 +1,11 @@
+{
+  "_help": "Things that can happen at the end of a day. chance = 0-1 per day. requires = a condition (same as dialogue). effects: food, wood, stone, iron (add or remove), morale (everyone), injure (a random villager for N days), arrive (a new villager from the pool).",
+  "good_harvest":  {"text": "A good harvest: the stores fill up.",                          "chance": 0.10, "effects": {"food": 6}},
+  "storm":         {"text": "A storm tore through camp and ruined some timber.",            "chance": 0.08, "effects": {"wood": -4, "morale": -5}},
+  "wolves_stores": {"text": "Wolves got into the food stores in the night.",                "chance": 0.07, "effects": {"food": -5}},
+  "accident":      {"text": "A work accident: someone was hurt.",                           "chance": 0.06, "effects": {"injure": 3}},
+  "songs":         {"text": "Songs around the fire lifted everyone's spirits.",             "chance": 0.10, "effects": {"morale": 8}},
+  "traveler":      {"text": "A traveler arrived, looking for a place to stay.",             "chance": 0.10, "effects": {"arrive": 1}},
+  "lost_cart":     {"text": "A lost trader's cart was found on the road: stone and iron.", "chance": 0.05, "effects": {"stone": 4, "iron": 2}, "requires": "done:brigand_camp"},
+  "fever":         {"text": "A fever went round the tents.",                                "chance": 0.05, "effects": {"morale": -8, "injure": 2}}
+}
