@@ -18,6 +18,8 @@ var map: MapData
 var units: Array[CombatUnit] = []
 var current: CombatUnit
 var active := false
+## Testing only: your side plays itself.
+var auto_player := false
 var hud: BattleHud
 var rng := RandomNumberGenerator.new()
 var _queue: Array[CombatUnit] = []
@@ -118,7 +120,7 @@ func _next_turn() -> void:
 	_moved = false
 	_acted = false
 	hud.refresh()
-	if current.controlled:
+	if current.controlled and not auto_player:
 		_show_options()
 	else:
 		_ai_turn()
@@ -440,7 +442,7 @@ func _draw() -> void:
 	var L := MapData.LEVEL_PX
 	# health bars over everyone
 	for u in units:
-		if not u.alive():
+		if not u.alive() or not is_instance_valid(u.node):
 			continue
 		var top := u.node.position + Vector2(-14, -70 - map.level_at(u.cell) * L)
 		draw_rect(Rect2(top, Vector2(28, 4)), Color(0, 0, 0, 0.8))

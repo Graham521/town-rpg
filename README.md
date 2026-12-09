@@ -3,6 +3,36 @@
 A top-down town RPG made in Godot 4.7. Start with [CLAUDE.md](CLAUDE.md) for the build order,
 status and working rules, and [art/README.md](art/README.md) for how art goes in.
 
+## Experiment build: the whole game loop (branch full-game-experiment)
+
+Everything on the roadmap, built quickly as an experiment on placeholder art. The version from
+before the experiment is saved on the branch `snapshot-v0-phase1` (and as a zip in the project
+files), so this can be thrown away.
+
+- **Title menu** (New game / Continue), **Esc** pause menu, **F5** save, **F9** load. The game
+  also saves when you sleep.
+- **Combat (Phase 2):** walk near enemies and a turn-based fight starts where you stand. Click a
+  blue cell to move, a red-outlined enemy to attack, **B** to brace with a shield, **Space** to
+  end your turn. Higher ground hits harder and bows reach further from up high. Your honor
+  guard and nearby gate guards fight with you. Losing sends you back to camp, poorer.
+- **Days and the town (Phase 3):** a day lasts 5 minutes, or sleep in a tent (E by the tents).
+  Each morning the workers build, gather, eat, and something may happen. **E on an empty plot**
+  (wooden stakes) queues a building. **K** (or "Hold a council" with Brom) opens the council:
+  gathering focus, build queue, villagers and expeditions.
+- **Villagers (Phase 4):** morale, traits, skills and injuries. New villagers arrive when there's
+  room and spirits are good. Anyone with "Join my honor guard" can follow you (2 at most).
+- **Risk (Phase 5):** send villagers on expeditions to gathering sites (quests unlock more).
+  Raiders attack every 6 to 8 days: you fight them if you're in camp, otherwise your defense
+  decides. Watchtowers help.
+- **Growth (Phase 6):** build a Forge and Garrick crafts gear from iron and wood. You and your
+  honor guard level up from fights.
+- **Act 1 (Phase 7):** Brom's quests run ridge chest, then brigand camp, then the Darkwood (new
+  zone down the south road), then the Old Crypt (dungeon) and its guardian, then the Black Banner's
+  attack on the camp and the end of Act 1. Garrick's forge quest and Mara's stores quest run
+  alongside.
+
+Not built: Acts 2 and 3, sound and music, real paper-doll gear art, balancing beyond a first pass.
+
 ## Current prototype: Phase 1, make it yours to edit
 
 **Phase 1** turns the world into files you can change yourself (full how-to:
@@ -77,6 +107,10 @@ same name: see `art/README.md`.
 | Space | Jump |
 | E | Talk, open chests. E or Space moves dialogue on. W/S then E (or 1-9, or a click) picks a choice |
 | Q | Quest log |
+| K | Council (in camp) |
+| Esc | Pause menu (save, load, quit) |
+| F5 / F9 | Save / load |
+| B, Space | In combat: brace, end turn |
 | F1 | Map editor on and off (see docs/editing-guide.md) |
 | I | Inventory: click a bag item to equip it, click an equipped item to take it off. I or Esc closes |
 | F2 | Testing only: put one of every gear item in your bag |

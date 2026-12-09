@@ -18,6 +18,8 @@ Press **F1** in game to open the editor. Press **F1** or **Esc** to go back to p
 | Place a building or prop | **Object** tool, pick from the list, click. Untick "Blocks walking" for things like flowers |
 | Place someone who just stands there | **Character** tool. Press **R** over them to turn them |
 | Place a villager you can talk to | **Villager** tool: type a name, pick a look, click. **Save** makes their dialogue file |
+| Place enemies | **Enemy** tool: type a group name, pick a type, click. A group fights together; beating it sets `defeated_<group>` |
+| Add a building plot | **Plot** tool: set its size, click. Plots in the home camp can be built on |
 | Place a chest | **Chest** tool: set the gold and item ids, then click |
 | Link two zones | **Exit** tool: pick the zone it leads to, click. Put an exit in the other zone leading back, and you'll arrive next to it |
 | Move the player start | **Start** tool (the yellow flag) |
@@ -106,6 +108,26 @@ To make a new quest:
 1. Add it to `quests.json`.
 2. Give someone a line with `@quest start your_id`.
 3. Have dialogue or chests set the flags its steps wait for.
+
+## Game data files
+
+All in `data/`. Change the numbers, run again.
+
+| File | What it holds |
+| --- | --- |
+| `units.json` | Enemy and guard stats: hp, attack, defense, move, speed, range, xp and gold |
+| `buildings.json` | What can go on a plot: cost, work, daily output, housing, defense |
+| `villagers.json` | Starting villagers, people who may arrive, and what each trait does |
+| `events.json` | Things that can happen overnight, how often, and their effects |
+| `recipes.json` | What Garrick's forge can make and what it costs |
+| `sites.json` | Expedition sites, what they give, and which quest opens them |
+| `quests.json` | Quests (see above) |
+| `items.json` | Gear: slot, damage or armor, art and icon |
+
+Dialogue actions added for the full game: `@open council`, `@open craft`, `@recruit Name`,
+`@dismiss Name`. Conditions added: `can_recruit:Name`, `in_party:Name`, `built:forge`.
+Zone things added: `enemy`, `plot`, `bed` (sleep spot), and `"ally": true` on a figure makes a
+guard who joins nearby fights.
 
 ## Testing without a person (for Claude)
 

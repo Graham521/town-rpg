@@ -253,3 +253,7 @@ func set_play_ui_visible(on: bool) -> void:
 		if n == null:
 			continue
 		n.visible = on
+
+
+func set_help_visible(on: bool) -> void:
+	_help.visible = on

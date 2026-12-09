@@ -47,6 +47,8 @@ var _pending_open := ""
 var _regen_t := 0.0
 var _raid_after_report := ""
 var _autotest := false
+## Testing only (autotest): battles play themselves.
+var auto_battles := false
 var _interact_target: Node = null
 ## Zones visited this session, so exploring (and unsaved editor changes) stay when you come back.
 var _zones: Dictionary = {}
@@ -104,6 +106,7 @@ func _ready() -> void:
 	add_child(menu)
 
 	enter_zone(START_ZONE, null)
+	player_hp = max_hp()
 	_update_tracker()
 
 	# Scripted test runs only (see scripts/debug/autotest.gd); never in normal play.
@@ -611,9 +614,10 @@ func _place_whole(path: String, c: Vector2i, facing: int) -> WholeSprite:
 
 func _update_hidden() -> void:
 	for pair in _hidden_things:
+		if not is_instance_valid(pair[0]):
+			continue
 		var node: Node2D = pair[0]
-		if is_instance_valid(node):
-			node.visible = map.is_explored(pair[1])
+		node.visible = map.is_explored(pair[1])
 
 
 ## Placeholder looks until real paper-doll gear exists: the player wears a whole ChatGPT outfit
@@ -711,7 +715,7 @@ func in_battle() -> bool:
 
 # ---------------------------------------------------------------- player stats
 func max_hp() -> int:
-	return 20 + 4 * (state.level - 1)
+	return 30 + 5 * (state.level - 1)
 
 
 func player_atk() -> int:
@@ -823,7 +827,6 @@ func _spawn_plot(t: Dictionary, c: Vector2i) -> void:
 	sp.map = map
 	sp.stakes = ZoneData.footprint(t)
 	sp.position = map.cell_center(c)
-	sp.z_index = -1
 	var label := "Empty plot"
 	for q in town.queue:
 		if q["plot"] == pid:
@@ -1099,10 +1102,17 @@ func start_battle(group: String) -> void:
 
 func _launch(fighters: Array[CombatUnit]) -> void:
 	player.frozen = true
+	for u in fighters:
+		map.reveal(u.cell, 4)
+	_update_hidden()
+	for u in fighters:
+		u.node.visible = true
+	hud.set_help_visible(false)
 	battle = Battle.new()
 	battle.main = self
 	add_child(battle)
 	battle.finished.connect(_on_battle_finished)
+	battle.auto_player = auto_battles
 	battle.start(fighters)
 
 
@@ -1118,6 +1128,7 @@ func _free_cell_near(c: Vector2i, taken: Dictionary) -> Vector2i:
 
 
 func _on_battle_finished(r: Dictionary) -> void:
+	hud.set_help_visible(true)
 	var units: Array[CombatUnit] = battle.units
 	battle.queue_free()
 	for u in units:

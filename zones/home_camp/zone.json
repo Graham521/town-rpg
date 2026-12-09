@@ -339,23 +339,12 @@
     },
     {
       "type": "enemy",
-      "unit": "bandit_torch",
-      "art": "res://art/characters/whole/dark_knight_captain.png",
-      "cell": [
-        18,
-        48
-      ],
-      "group": "brigand_camp",
-      "facing": 2
-    },
-    {
-      "type": "enemy",
       "unit": "wolf",
       "cell": [
         16,
         50
       ],
-      "group": "brigand_camp",
+      "group": "camp_wolf",
       "facing": 4
     },
     {

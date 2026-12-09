@@ -30,8 +30,7 @@ of small numbered milestones. Each milestone is its own thread and pull request.
 |---|---|
 | Foundation, Explore, Home base (old steps 1 to 3) | Built (PRs 1 and 3) |
 | Phase 1: map editor (F1), zones with exits, dialogue files, quests and flags | **Built, waiting on Justin's test** |
-| Phase 2: combat (animated characters, one-on-one, group fights) | Next |
-| Phases 3 to 7 | Not started. See the roadmap |
+| Phases 2 to 7 | **Experiment** on branch `full-game-experiment` (whole loop + Act 1 on placeholder art). Pre-experiment version kept on branch `snapshot-v0-phase1` |
 
 ## Status
 
@@ -41,6 +40,12 @@ of small numbered milestones. Each milestone is its own thread and pull request.
   (map.txt + zone.json, written by the in-game map editor), villager talk lives in `dialogue/`,
   quests in `data/quests.json`. Justin edits these himself; `docs/editing-guide.md` explains the
   formats. Don't hard-code NPCs, props or lines in scripts.
+- **Game systems (experiment):** `scripts/combat/` (Battle, BattleHud, CombatUnit), `scripts/game/`
+  (Town: days, resources, plots, queue, villagers, events, expeditions, raids; SaveGame),
+  `scripts/ui/town_window.gd` (council, build, craft, report), `scripts/ui/menu_screen.gd`. Numbers
+  live in `data/units.json`, `buildings.json`, `villagers.json`, `events.json`, `recipes.json`,
+  `sites.json`. Act 1 zones came from `tools/make_act1_zones.py` (don't rerun; edit in game).
+  Autotest scenarios: play, talk, editor, travel, combat, town, act1 (act1 takes ~4 minutes).
 - Justin's art in use: PixelLab mannequin (player base body), village elder (Brom), warrior (gate
   guard), knight (tower guard), his grass, dirt, stone and water tiles, and a ChatGPT stock batch
   (props, decor, chest, icons, brigand camp enemies; town buildings saved in `art/town/` for later).
