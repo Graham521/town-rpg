@@ -20,7 +20,7 @@ func _ready() -> void:
 	_help.text = "WASD / arrows  move     Shift  run     Space  jump (up one level onto ledges)\n" \
 		+ "I  inventory: click items to equip or take off\n" \
 		+ "Mouse wheel or - / =  zoom (out as far as you've explored)     Tab  overview\n" \
-		+ "C  combat preview     Q  quests     F1  map editor"
+		+ "Q  quests    K  council (in camp)    Esc  menu    F5 save / F9 load    F1  map editor"
 	_gold = _label(Vector2(16, 40), 20)
 	_gold.add_theme_color_override("font_color", Color8(240, 200, 90))
 	_prompt = _label(Vector2(0, vp.y - 190), 20)
@@ -66,6 +66,17 @@ func set_gear(equipped: Dictionary) -> void:
 			var item := ItemDB.get_item(id)
 			lines += "%s: [color=#%s]%s[/color]\n" % [labels[slot], ItemDB.rarity_color(id).to_html(false), item.get("name", id)]
 	_gear.text = lines
+
+
+var _stats: Label
+
+
+func set_stats(text: String) -> void:
+	if _stats == null:
+		_stats = _label(Vector2(16, 64), 14)
+		_stats.add_theme_color_override("font_color", Color(0.85, 0.85, 0.8))
+		_tracker.position = Vector2(16, 106)
+	_stats.text = text
 
 
 func set_gold(amount: int) -> void:
@@ -238,5 +249,7 @@ func toast(text: String) -> void:
 
 
 func set_play_ui_visible(on: bool) -> void:
-	for n in [_info, _gear, _help, _gold, _prompt, _tracker]:
+	for n in [_info, _gear, _help, _gold, _prompt, _tracker, _stats]:
+		if n == null:
+			continue
 		n.visible = on

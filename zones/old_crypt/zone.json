@@ -1,0 +1,200 @@
+{
+  "start": [
+    14,
+    23
+  ],
+  "random_decor": false,
+  "no_decor": [],
+  "things": [
+    {
+      "type": "exit",
+      "cell": [
+        14,
+        24
+      ],
+      "to": "darkwood_deep"
+    },
+    {
+      "type": "enemy",
+      "unit": "skeleton",
+      "cell": [
+        5,
+        11
+      ],
+      "group": "crypt_west",
+      "facing": 6
+    },
+    {
+      "type": "enemy",
+      "unit": "skeleton",
+      "cell": [
+        8,
+        15
+      ],
+      "group": "crypt_west",
+      "facing": 6
+    },
+    {
+      "type": "enemy",
+      "unit": "skeleton",
+      "cell": [
+        4,
+        13
+      ],
+      "group": "crypt_west",
+      "facing": 6
+    },
+    {
+      "type": "enemy",
+      "unit": "skeleton",
+      "cell": [
+        21,
+        11
+      ],
+      "group": "crypt_east",
+      "facing": 2
+    },
+    {
+      "type": "enemy",
+      "unit": "skeleton",
+      "cell": [
+        25,
+        15
+      ],
+      "group": "crypt_east",
+      "facing": 2
+    },
+    {
+      "type": "enemy",
+      "unit": "giant_rat",
+      "cell": [
+        22,
+        15
+      ],
+      "group": "crypt_east",
+      "facing": 2
+    },
+    {
+      "type": "enemy",
+      "unit": "dark_knight",
+      "cell": [
+        15,
+        2
+      ],
+      "group": "crypt_guardian",
+      "facing": 0
+    },
+    {
+      "type": "enemy",
+      "unit": "skeleton",
+      "cell": [
+        12,
+        2
+      ],
+      "group": "crypt_guardian",
+      "facing": 0
+    },
+    {
+      "type": "enemy",
+      "unit": "skeleton",
+      "cell": [
+        17,
+        2
+      ],
+      "group": "crypt_guardian",
+      "facing": 0
+    },
+    {
+      "type": "chest",
+      "id": "crypt_hoard",
+      "cell": [
+        14,
+        1
+      ],
+      "gold": 80,
+      "items": [
+        "gilded_shield"
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/bones.png",
+      "cell": [
+        13,
+        20
+      ],
+      "blocks": false
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/bones.png",
+      "cell": [
+        9,
+        11
+      ],
+      "blocks": false
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/bones.png",
+      "cell": [
+        20,
+        16
+      ],
+      "blocks": false
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/gravestone.png",
+      "cell": [
+        9,
+        2
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/gravestone.png",
+      "cell": [
+        20,
+        2
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/ruined_pillar.png",
+      "cell": [
+        3,
+        10
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/ruined_pillar.png",
+      "cell": [
+        26,
+        10
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/torch_wall.png",
+      "cell": [
+        13,
+        17
+      ],
+      "blocks": false,
+      "wall_mount": true
+    },
+    {
+      "type": "prop",
+      "art": "res://art/town/torch_wall.png",
+      "cell": [
+        16,
+        17
+      ],
+      "blocks": false,
+      "wall_mount": true
+    }
+  ],
+  "name": "The Old Crypt"
+}

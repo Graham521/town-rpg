@@ -4,19 +4,138 @@
     "giver": "Brom",
     "description": "Brom says Old Tomas left a chest up on the ridge, out the south gate and east of the path.",
     "steps": [
-      {"text": "Find the chest on the ridge south of the gate", "done_when": "ridge_chest_opened"},
-      {"text": "Tell Brom what you found", "done_when": "ridge_reported"}
+      {
+        "text": "Find the chest on the ridge south of the gate",
+        "done_when": "ridge_chest_opened"
+      },
+      {
+        "text": "Tell Brom what you found",
+        "done_when": "ridge_reported"
+      }
     ],
-    "reward": {"gold": 10, "items": []}
+    "reward": {
+      "gold": 10,
+      "items": []
+    }
   },
   "mara_stores": {
     "name": "Counting the stores",
     "giver": "Mara",
     "description": "Mara wants to know how much iron Garrick has left.",
     "steps": [
-      {"text": "Ask Garrick how much iron he has", "done_when": "asked_garrick_iron"},
-      {"text": "Tell Mara", "done_when": "mara_stores_reported"}
+      {
+        "text": "Ask Garrick how much iron he has",
+        "done_when": "asked_garrick_iron"
+      },
+      {
+        "text": "Tell Mara",
+        "done_when": "mara_stores_reported"
+      }
     ],
-    "reward": {"gold": 5, "items": []}
+    "reward": {
+      "gold": 5,
+      "items": []
+    }
+  },
+  "brigand_camp": {
+    "name": "Brigands at the old camp",
+    "giver": "Brom",
+    "description": "Brigands have made camp in the forest south-west of the gate. Drive them off so the roads are safe.",
+    "steps": [
+      {
+        "text": "Defeat the brigands south-west of the gate",
+        "done_when": "defeated_brigand_camp"
+      },
+      {
+        "text": "Tell Brom the road is safe",
+        "done_when": "brom_brigands_reported"
+      }
+    ],
+    "reward": {
+      "gold": 30,
+      "items": [
+        "round_shield"
+      ]
+    }
+  },
+  "build_forge": {
+    "name": "A proper forge",
+    "giver": "Garrick",
+    "description": "Garrick needs a real forge to make gear. Queue one on a plot (E on the stakes) and gather wood and stone.",
+    "steps": [
+      {
+        "text": "Have the workers build a Forge (E on an empty plot, then sleep to pass days)",
+        "done_when": "built_forge"
+      }
+    ],
+    "reward": {
+      "gold": 10,
+      "items": []
+    }
+  },
+  "darkwood": {
+    "name": "Into the Darkwood",
+    "giver": "Brom",
+    "description": "Old Tomas's hunting cache lies deep in the Darkwood, past the south road. Wolves hunt there.",
+    "steps": [
+      {
+        "text": "Follow the south road into the Darkwood",
+        "done_when": "visited_darkwood_deep"
+      },
+      {
+        "text": "Find the hunter's cache",
+        "done_when": "hunter_cache_opened"
+      },
+      {
+        "text": "Drive off the wolf pack",
+        "done_when": "defeated_wolf_pack"
+      }
+    ],
+    "reward": {
+      "gold": 20,
+      "items": [
+        "nasal_helm"
+      ]
+    }
+  },
+  "old_crypt": {
+    "name": "The old crypt",
+    "giver": "Brom",
+    "description": "The Black Banner's scouts were seen near the old crypt at the end of the Darkwood road. Something guards it.",
+    "steps": [
+      {
+        "text": "Enter the old crypt at the end of the Darkwood road",
+        "done_when": "visited_old_crypt"
+      },
+      {
+        "text": "Defeat the crypt's guardian",
+        "done_when": "defeated_crypt_guardian"
+      },
+      {
+        "text": "Tell Brom what you found",
+        "done_when": "brom_crypt_reported"
+      }
+    ],
+    "reward": {
+      "gold": 50,
+      "items": []
+    }
+  },
+  "black_banner": {
+    "name": "The Black Banner",
+    "giver": "Brom",
+    "description": "The Black Banner's captain is coming for the camp. Get ready, then sleep in a tent to face the attack.",
+    "steps": [
+      {
+        "text": "Prepare, then sleep in a tent and defend the camp",
+        "done_when": "defeated_black_banner"
+      }
+    ],
+    "reward": {
+      "gold": 100,
+      "items": [
+        "royal_cape"
+      ]
+    }
   }
 }

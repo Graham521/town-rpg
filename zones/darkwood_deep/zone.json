@@ -1,0 +1,170 @@
+{
+  "start": [
+    20,
+    1
+  ],
+  "random_decor": true,
+  "no_decor": [],
+  "things": [
+    {
+      "type": "exit",
+      "cell": [
+        20,
+        0
+      ],
+      "to": "home_camp"
+    },
+    {
+      "type": "exit",
+      "cell": [
+        22,
+        33
+      ],
+      "to": "old_crypt"
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/ruined_pillar.png",
+      "cell": [
+        21,
+        31
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/ruined_pillar.png",
+      "cell": [
+        24,
+        33
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/signpost.png",
+      "cell": [
+        18,
+        3
+      ]
+    },
+    {
+      "type": "enemy",
+      "unit": "wolf",
+      "cell": [
+        9,
+        17
+      ],
+      "group": "wolf_pack",
+      "facing": 6
+    },
+    {
+      "type": "enemy",
+      "unit": "wolf",
+      "cell": [
+        12,
+        19
+      ],
+      "group": "wolf_pack",
+      "facing": 4
+    },
+    {
+      "type": "enemy",
+      "unit": "wolf",
+      "cell": [
+        8,
+        20
+      ],
+      "group": "wolf_pack",
+      "facing": 2
+    },
+    {
+      "type": "enemy",
+      "unit": "giant_wolf",
+      "cell": [
+        11,
+        16
+      ],
+      "group": "wolf_pack",
+      "facing": 0
+    },
+    {
+      "type": "prop",
+      "art": "res://art/props/bones.png",
+      "cell": [
+        10,
+        18
+      ],
+      "blocks": false
+    },
+    {
+      "type": "enemy",
+      "unit": "brigand",
+      "cell": [
+        27,
+        11
+      ],
+      "group": "darkwood_scouts",
+      "facing": 2
+    },
+    {
+      "type": "enemy",
+      "unit": "brigand_archer",
+      "cell": [
+        29,
+        10
+      ],
+      "group": "darkwood_scouts",
+      "facing": 2
+    },
+    {
+      "type": "enemy",
+      "unit": "brigand",
+      "cell": [
+        30,
+        12
+      ],
+      "group": "darkwood_scouts",
+      "facing": 2
+    },
+    {
+      "type": "chest",
+      "id": "hunter_cache",
+      "cell": [
+        7,
+        26
+      ],
+      "gold": 30,
+      "items": [
+        "mail_chausses"
+      ]
+    },
+    {
+      "type": "prop",
+      "art": "res://art/placeholder/props/cart.png",
+      "cell": [
+        9,
+        27
+      ]
+    },
+    {
+      "type": "enemy",
+      "unit": "giant_rat",
+      "cell": [
+        33,
+        20
+      ],
+      "group": "darkwood_rats",
+      "facing": 4
+    },
+    {
+      "type": "enemy",
+      "unit": "giant_rat",
+      "cell": [
+        34,
+        21
+      ],
+      "group": "darkwood_rats",
+      "facing": 4
+    }
+  ],
+  "name": "Darkwood Deep"
+}

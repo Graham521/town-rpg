@@ -87,12 +87,11 @@ func _talk_test() -> void:
 	await _key(KEY_E)
 	await _key(KEY_E)
 	await _shot("talk_2_choices")
-	await _key(KEY_2)    # What do you need from me?
+	await _key(KEY_1)    # What do you need from me?
 	await _key(KEY_E)
 	await _key(KEY_E)
 	await _key(KEY_E)
 	_check(main.state.is_quest_active("ridge_chest"), "quest ridge_chest started")
-	await _key(KEY_E)    # I'll find it.
 	_check(not main.runner.is_open(), "dialogue closed")
 	_check(main.state.has_flag("talked_brom"), "talked_brom flag set")
 	await _shot("talk_3_quest_started")
@@ -115,7 +114,7 @@ func _talk_test() -> void:
 	await _key(KEY_E)
 	await _key(KEY_E)
 	await _shot("talk_6_brom_after")
-	await _key(KEY_E)
+	await _key(KEY_4)    # Goodbye
 	_check(main.state.is_quest_done("ridge_chest"), "quest ridge_chest done")
 	_check(main.gold == gold_before + 35, "quest reward paid")
 	# Mara's quest through Garrick

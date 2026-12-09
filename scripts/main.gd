@@ -1,4 +1,8 @@
 extends Node2D
+## The whole game loop (experiment build): explore zones, talk, quests, turn-based grid combat
+## with height, a town that runs on days (workers, plots, council, events, raids, expeditions),
+## an honor guard, crafting, levels, saving, and Act 1 of the story.
+##
 ## Phase 1: the world is made of zones (res://zones/<id>/), each with a map and a list of things
 ## standing on it, all editable in game with the map editor (F1). Villagers talk from text files
 ## in res://dialogue/, and quests come from res://data/quests.json. See docs/editing-guide.md.
@@ -28,6 +32,21 @@ var state: GameState
 var runner: DialogueRunner
 var editor: MapEditor
 var gold := 0
+var town: Town
+var battle: Battle
+var town_window: TownWindow
+var menu: MenuScreen
+var followers: Array[Follower] = []
+var player_hp := 20
+var rng := RandomNumberGenerator.new()
+## Enemies standing in this zone: [{"node", "thing"}]
+var _enemies: Array = []
+## Friendly guards in this zone who help in fights: [{"node", "thing"}]
+var _allies: Array = []
+var _pending_open := ""
+var _regen_t := 0.0
+var _raid_after_report := ""
+var _autotest := false
 var _interact_target: Node = null
 ## Zones visited this session, so exploring (and unsaved editor changes) stay when you come back.
 var _zones: Dictionary = {}
@@ -44,7 +63,12 @@ func _ready() -> void:
 	_setup_input()
 	RenderingServer.set_default_clear_color(Color(0.03, 0.025, 0.04))
 
+	rng.randomize()
 	state = GameState.new()
+	state.action.connect(_on_action)
+	state.extra_check = _extra_check
+	town = Town.new()
+	town.setup_new()
 	state.give_gold.connect(_on_give_gold)
 	state.give_item.connect(_on_give_item)
 	state.quest_started.connect(func(q: String): hud.toast("New quest: " + state.quest_name(q)); _update_tracker())
@@ -71,15 +95,27 @@ func _ready() -> void:
 	editor.main = self
 	add_child(editor)
 
+	town_window = TownWindow.new()
+	town_window.main = self
+	add_child(town_window)
+	town_window.closed.connect(_on_town_window_closed)
+	menu = MenuScreen.new()
+	menu.main = self
+	add_child(menu)
+
 	enter_zone(START_ZONE, null)
 	_update_tracker()
 
 	# Scripted test runs only (see scripts/debug/autotest.gd); never in normal play.
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--autotest="):
+			_autotest = true
 			var t: Node = load("res://scripts/debug/autotest.gd").new()
 			t.set("main", self)
 			add_child(t)
+	if not _autotest:
+		menu.show_title()
+		player.frozen = true
 
 
 # ---------------------------------------------------------------- zones
@@ -153,6 +189,10 @@ func enter_zone(zone_id: String, arrive) -> void:
 	cam.make_current()
 	cam.snap_to_target()
 	hud.toast(zone.title)
+	_rebuild_followers()
+	state.set_flag("visited_" + zone_id)
+	if zone_id == START_ZONE and not town.report.is_empty() and not _autotest:
+		_show_report.call_deferred()
 
 
 func _on_explored(_a: int, _b: int) -> void:
@@ -168,10 +208,14 @@ func build_things() -> void:
 	_thing_nodes.clear()
 	_hidden_things.clear()
 	_exits.clear()
+	_enemies.clear()
+	_allies.clear()
 	map.clear_occupied()
 	_place_terrain_props()
 	for t in zone.things:
 		_spawn_thing(t)
+	if zone.id == START_ZONE:
+		_spawn_town_villagers()
 	_update_hidden()
 
 
@@ -190,8 +234,30 @@ func _spawn_thing(t: Dictionary) -> void:
 				for fc in ZoneData.footprint(t):
 					map.set_occupied(fc, true)
 		"figure":
-			_place_whole(str(t.get("art", "")), c, int(t.get("facing", 0)))
+			var w := _place_whole(str(t.get("art", "")), c, int(t.get("facing", 0)))
+			if bool(t.get("ally", false)):
+				_allies.append({"node": w, "thing": t})
+		"enemy":
+			var group := str(t.get("group", "enemy_%d_%d" % [c.x, c.y]))
+			if state.has_flag("defeated_" + group):
+				return
+			var u: Dictionary = Town.defs("units").get(str(t.get("unit", "brigand")), {})
+			var e := _place_whole(str(t.get("art", u.get("art", ""))), c, int(t.get("facing", 0)))
+			_enemies.append({"node": e, "thing": t, "group": group})
+		"plot":
+			_spawn_plot(t, c)
+		"bed":
+			var sp := Spot.new()
+			sp.cell = c
+			sp.map = map
+			sp.prompt = "E  Sleep until morning"
+			sp.on_use = sleep
+			sp.position = map.cell_center(c)
+			_add_thing(sp, c, false)
 		"npc":
+			var vt := town.villager(str(t.get("name", "")))
+			if not vt.is_empty() and vt["status"] != "camp":
+				return
 			var npc := Npc.new()
 			npc.npc_name = str(t.get("name", "Villager"))
 			npc.dialogue_id = str(t.get("dialogue", npc.npc_name.to_lower()))
@@ -264,13 +330,22 @@ func _is_exit_in(z: ZoneData, c: Vector2i) -> bool:
 
 
 # ---------------------------------------------------------------- play
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if player == null:
 		return
 	hud.set_info(zone.title, player.cell, map.level_at(player.cell), map.kind_at(player.cell), cam.zoom.x)
+	hud.set_stats(_stats_text())
 	_interact_target = null
-	if not runner.is_open() and not inventory.visible and not editor.active and not hud.is_quest_log_open():
+	if in_battle():
+		hud.set_prompt("")
+		return
+	var exploring := not runner.is_open() and not inventory.visible and not editor.active \
+			and not hud.is_quest_log_open() and not town_window.visible and not menu.visible
+	if exploring:
 		_interact_target = _nearest_interactable()
+		_tick_day(delta)
+		_regen(delta)
+		_check_aggro()
 	hud.set_prompt("" if _interact_target == null else _interact_target.prompt_text())
 
 
@@ -299,18 +374,6 @@ func _on_player_cell(c: Vector2i) -> void:
 		call_deferred("_travel", _exits[c])
 
 
-func talk(speaker: String, dialogue_id: String) -> void:
-	player.frozen = true
-	runner.start(speaker, dialogue_id)
-	if not runner.is_open():
-		player.frozen = false
-
-
-func _on_dialogue_finished() -> void:
-	player.frozen = false
-	_update_tracker()
-
-
 func _update_tracker() -> void:
 	var lines: Array[String] = []
 	for q in state.quests.keys():
@@ -320,7 +383,7 @@ func _update_tracker() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if editor.active or inventory.visible:
+	if editor.active or inventory.visible or in_battle() or town_window.visible or menu.visible:
 		return
 	if runner.is_open():
 		runner.handle_input(event)
@@ -341,6 +404,24 @@ func _unhandled_input(event: InputEvent) -> void:
 		if key == KEY_F1:
 			editor.open()
 			get_viewport().set_input_as_handled()
+			return
+		if key == KEY_ESCAPE:
+			menu.show_pause()
+			get_viewport().set_input_as_handled()
+			return
+		if key == KEY_K:
+			if zone.id == START_ZONE:
+				town_window.open("council")
+			else:
+				hud.toast("The council meets in camp.")
+			get_viewport().set_input_as_handled()
+			return
+		if key == KEY_F5:
+			save_game()
+			hud.toast("Game saved")
+			return
+		if key == KEY_F9:
+			continue_game()
 			return
 	if hud.is_quest_log_open():
 		return
@@ -566,3 +647,585 @@ func _setup_input() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = key
 			InputMap.action_add_event(action, ev)
+
+
+
+# ================================================================ game flow
+func new_game() -> void:
+	menu.hide_menu()
+	state.from_dict({})
+	town = Town.new()
+	town.setup_new()
+	gold = 0
+	hud.set_gold(gold)
+	inventory.bag.clear()
+	for slot in START_GEAR.keys():
+		player.doll.equip(slot, START_GEAR[slot])
+	player_hp = max_hp()
+	_zones.clear()
+	_maps.clear()
+	enter_zone(START_ZONE, null)
+	_update_tracker()
+	hud.toast("Day 1. Talk to Brom by the town hall.")
+
+
+func save_game() -> void:
+	if in_battle():
+		return
+	var data := {
+		"version": 1, "state": state.to_dict(), "town": town.to_dict(), "gold": gold,
+		"bag": inventory.bag, "equipped": player.doll.equipped, "zone": zone.id,
+		"cell": [player.cell.x, player.cell.y], "hp": player_hp,
+	}
+	SaveGame.write(data)
+
+
+func continue_game() -> void:
+	var d := SaveGame.read()
+	menu.hide_menu()
+	if d.is_empty():
+		new_game()
+		return
+	state.from_dict(d.get("state", {}))
+	town = Town.new()
+	town.from_dict(d.get("town", {}))
+	gold = int(d.get("gold", 0))
+	hud.set_gold(gold)
+	inventory.bag.clear()
+	for it in d.get("bag", []):
+		inventory.bag.append(str(it))
+	var eq: Dictionary = d.get("equipped", {})
+	for slot in START_GEAR.keys():
+		player.doll.equip(slot, str(eq.get(slot, "")))
+	player_hp = int(d.get("hp", max_hp()))
+	_zones.clear()
+	_maps.clear()
+	enter_zone(str(d.get("zone", START_ZONE)), ZoneData.cell_from(d.get("cell", [0, 0])))
+	_update_tracker()
+	hud.toast("Loaded: Day %d" % town.day)
+
+
+func in_battle() -> bool:
+	return battle != null and battle.active
+
+
+# ---------------------------------------------------------------- player stats
+func max_hp() -> int:
+	return 20 + 4 * (state.level - 1)
+
+
+func player_atk() -> int:
+	var dmg := int(ItemDB.get_item(str(player.doll.equipped.get("main_hand", ""))).get("damage", 1))
+	return 1 + state.level + dmg
+
+
+func player_def() -> int:
+	var d := 0
+	for slot in player.doll.equipped.keys():
+		d += int(ItemDB.get_item(str(player.doll.equipped[slot])).get("armor", 0))
+	return d
+
+
+func _stats_text() -> String:
+	var t := "HP %d/%d   Level %d (%d/%d xp)   Day %d %s" % [player_hp, max_hp(), state.level, state.xp,
+		GameState.xp_for_next(state.level), town.day, _time_word()]
+	t += "\nFood %d  Wood %d  Stone %d  Iron %d" % [town.res["food"], town.res["wood"], town.res["stone"], town.res["iron"]]
+	return t
+
+
+func _time_word() -> String:
+	var f := town.time / Town.DAY_LENGTH
+	if f < 0.25:
+		return "morning"
+	if f < 0.6:
+		return "afternoon"
+	if f < 0.85:
+		return "evening"
+	return "night"
+
+
+func _regen(delta: float) -> void:
+	_regen_t += delta
+	if _regen_t >= 2.0:
+		_regen_t = 0.0
+		player_hp = mini(max_hp(), player_hp + 1)
+
+
+# ---------------------------------------------------------------- days
+func _tick_day(delta: float) -> void:
+	town.time += delta
+	if town.time >= Town.DAY_LENGTH:
+		_end_day(false)
+
+
+## Sleep in a tent: the day ends, everyone heals, and you get the night's report.
+func sleep() -> void:
+	player_hp = max_hp()
+	_end_day(true)
+
+
+func _end_day(slept: bool) -> void:
+	var in_camp := zone.id == START_ZONE
+	var story_raid := in_camp and state.is_quest_active("black_banner")
+	var r := town.advance_day(state, rng, in_camp and not story_raid)
+	if not r["built"].is_empty() and in_camp:
+		build_things()
+	_update_tracker()
+	if story_raid:
+		town.report.append("The Black Banner has come for the camp!")
+	var raid := "story" if story_raid else ("raid" if r["raid"] else "")
+	if in_camp:
+		_raid_after_report = raid
+		if slept or raid != "":
+			_show_report()
+		else:
+			hud.toast("Day %d begins" % town.day)
+			town.report.clear()
+	else:
+		hud.toast("Day %d begins (news waits in camp)" % town.day)
+	if slept:
+		save_game()
+
+
+func _show_report() -> void:
+	if town.report.is_empty():
+		_on_town_window_closed()
+		return
+	town_window.open("report")
+
+
+func _on_town_window_closed() -> void:
+	if _raid_after_report != "":
+		var kind := _raid_after_report
+		_raid_after_report = ""
+		_start_raid(kind == "story")
+
+
+func refresh_plots() -> void:
+	if zone.id == START_ZONE:
+		build_things()
+
+
+func _spawn_plot(t: Dictionary, c: Vector2i) -> void:
+	var pid := str(t.get("id", "plot_%d_%d" % [c.x, c.y]))
+	var bdefs := Town.defs("buildings")
+	if town.buildings.has(pid):
+		var b: Dictionary = bdefs.get(town.buildings[pid], {})
+		var s := _place_prop(str(b.get("art", "")), c)
+		if s:
+			s.scale = Vector2(1.6, 1.6) if s.texture.get_width() < 120 else Vector2.ONE
+			s.offset = Vector2(-s.texture.get_width() / 2.0, -s.texture.get_height() + 4)
+		for fc in ZoneData.footprint(t):
+			map.set_occupied(fc, true)
+		return
+	var sp := Spot.new()
+	sp.cell = c
+	sp.map = map
+	sp.stakes = ZoneData.footprint(t)
+	sp.position = map.cell_center(c)
+	sp.z_index = -1
+	var label := "Empty plot"
+	for q in town.queue:
+		if q["plot"] == pid:
+			label = "Planned: " + str(bdefs.get(q["building"], {}).get("name", q["building"]))
+	sp.label = label
+	sp.prompt = "E  " + ("Build here" if label == "Empty plot" else label)
+	sp.on_use = func():
+		if town.plot_busy(pid):
+			hud.toast(label + " (see the council's build queue, K)")
+		else:
+			town_window.open("build", pid)
+	_add_thing(sp, c, false)
+
+
+# ---------------------------------------------------------------- villagers
+const VILLAGER_SPOTS := [Vector2i(18, 9), Vector2i(30, 9), Vector2i(18, 14), Vector2i(31, 14), Vector2i(21, 15),
+	Vector2i(27, 15), Vector2i(16, 10), Vector2i(32, 10), Vector2i(17, 16), Vector2i(31, 16), Vector2i(23, 16),
+	Vector2i(15, 13), Vector2i(33, 13)]
+
+
+## Villagers who arrived during the game (not placed in the zone file) stand around the plaza.
+func _spawn_town_villagers() -> void:
+	var placed := {}
+	for t in zone.things:
+		if str(t.get("type", "")) == "npc":
+			placed[str(t.get("name", ""))] = true
+	var i := 0
+	for v in town.villagers:
+		if placed.has(v["name"]) or v["status"] != "camp":
+			continue
+		while i < VILLAGER_SPOTS.size() and (map.is_blocked(VILLAGER_SPOTS[i]) or zone.thing_at(VILLAGER_SPOTS[i]) >= 0):
+			i += 1
+		if i >= VILLAGER_SPOTS.size():
+			return
+		var c: Vector2i = VILLAGER_SPOTS[i]
+		var npc := Npc.new()
+		npc.npc_name = v["name"]
+		npc.dialogue_id = ""
+		npc.cell = c
+		npc.art_path = v["art"]
+		npc.facing = 0
+		npc.position = map.cell_center(c)
+		_add_thing(npc, c, true)
+		npc.set_lift(map.level_at(c) * MapData.LEVEL_PX)
+		i += 1
+
+
+func talk(speaker: String, dialogue_id: String) -> void:
+	player.frozen = true
+	if dialogue_id == "":
+		runner.start(speaker, "villager_" + speaker.to_lower(), _villager_dialogue(speaker))
+	else:
+		runner.start(speaker, dialogue_id)
+	if not runner.is_open():
+		player.frozen = false
+
+
+## Talk for villagers who have no dialogue file: made from their traits and mood.
+func _villager_dialogue(vname: String) -> String:
+	var v := town.villager(vname)
+	var trait_lines := {"wise": "I've seen hard winters. We'll see this one through.", "hardy": "A scratch won't keep me down.",
+		"thrifty": "I can make a sack of oats last a week.", "hardworking": "Point me at work and I'll do it.",
+		"brave": "If there's fighting to be done, I'm not one to hide.", "cheerful": "Could be worse! We've a fire and friends.",
+		"lazy": "Is it time for a rest yet?", "timid": "Those raiders... I don't sleep well."}
+	var t: String = trait_lines.get(str(v.get("traits", [""])[0]) if not v.get("traits", []).is_empty() else "", "Glad to be here.")
+	var m := int(v.get("morale", 50))
+	var mood := "Things are good. I'm glad I came." if m >= 70 else ("We're getting by." if m >= 40 else "I'm not sure how much longer I can do this.")
+	return """[start ? in_party:%s]
+Ready when you are.
+> Go back to camp. -> dismiss
+> Let's go. -> end
+[start]
+I'm %s. %s
+> How are you holding up? -> mood
+> Join my honor guard. {can_recruit:%s} -> recruit
+> Goodbye. -> end
+[mood]
+%s
+-> start
+[recruit]
+@recruit %s
+Lead the way.
+[dismiss]
+@dismiss %s
+I'll head back to camp.
+""" % [vname, vname, t, vname, mood, vname, vname]
+
+
+func _extra_check(word: String):
+	if word.begins_with("can_recruit:"):
+		var v := town.villager(word.substr(12))
+		if v.is_empty() or not bool(v.get("recruitable", true)) or v["status"] != "camp" or int(v["injured"]) > 0:
+			return false
+		if state.party.size() >= 2:
+			return false
+		if town.has_trait(v, "timid") and int(v["morale"]) < 80:
+			return false
+		return true
+	if word.begins_with("in_party:"):
+		return state.party.has(word.substr(9))
+	if word.begins_with("built:"):
+		return town.has_building(word.substr(6))
+	return null
+
+
+func _on_action(words: PackedStringArray) -> void:
+	match words[0]:
+		"recruit":
+			if words.size() > 1:
+				var v := town.villager(words[1])
+				if not v.is_empty() and state.party.size() < 2:
+					v["status"] = "party"
+					state.party.append(words[1])
+					hud.toast("%s joined your honor guard" % words[1])
+					_pending_open = "rebuild"
+		"dismiss":
+			if words.size() > 1:
+				var v := town.villager(words[1])
+				state.party.erase(words[1])
+				if not v.is_empty():
+					v["status"] = "camp"
+				hud.toast("%s went back to camp" % words[1])
+				_pending_open = "rebuild"
+		"open":
+			if words.size() > 1:
+				_pending_open = words[1]
+		"end_act":
+			_pending_open = "end_act"
+		_:
+			push_warning("Unknown dialogue action: @" + " ".join(words))
+
+
+func _on_dialogue_finished() -> void:
+	player.frozen = false
+	_update_tracker()
+	var p := _pending_open
+	_pending_open = ""
+	match p:
+		"council", "craft":
+			town_window.open(p)
+		"rebuild":
+			build_things()
+			_rebuild_followers()
+		"end_act":
+			_show_end_of_act()
+
+
+func _rebuild_followers() -> void:
+	for f in followers:
+		if is_instance_valid(f):
+			f.queue_free()
+	followers.clear()
+	for i in range(state.party.size()):
+		var v := town.villager(str(state.party[i]))
+		if v.is_empty():
+			continue
+		var f := Follower.new()
+		f.villager_name = v["name"]
+		f.art_path = v["art"]
+		f.leader = player
+		f.map = map
+		f.index = i
+		f.position = player.position + Vector2(-20 * (i + 1), 10)
+		world.add_child(f)
+		followers.append(f)
+
+
+# ---------------------------------------------------------------- combat
+func _check_aggro() -> void:
+	for e in _enemies:
+		var n: Node2D = e["node"]
+		if not is_instance_valid(n) or not n.visible:
+			continue
+		var c := map.cell_of(n.position)
+		if maxi(absi(c.x - player.cell.x), absi(c.y - player.cell.y)) <= 3:
+			start_battle(str(e["group"]))
+			return
+
+
+func _unit_from_def(type_id: String, node: Node2D, c: Vector2i, team: String) -> CombatUnit:
+	var d: Dictionary = Town.defs("units").get(type_id, {})
+	var u := CombatUnit.new()
+	u.unit_type = type_id
+	u.name = str(d.get("name", type_id))
+	u.team = team
+	u.node = node
+	u.cell = c
+	u.max_hp = int(d.get("hp", 10))
+	u.hp = u.max_hp
+	u.atk = int(d.get("atk", 3))
+	u.def = int(d.get("def", 0))
+	u.move = int(d.get("move", 4))
+	u.speed = int(d.get("speed", 5))
+	u.reach = int(d.get("range", 1))
+	u.xp = int(d.get("xp", 0))
+	u.gold = int(d.get("gold", 0))
+	u.art = str(d.get("art", ""))
+	return u
+
+
+func start_battle(group: String) -> void:
+	if in_battle():
+		return
+	var fighters: Array[CombatUnit] = []
+	# you
+	player.position = map.cell_center(player.cell)
+	var me := CombatUnit.new()
+	me.name = "You"
+	me.is_player = true
+	me.team = "player"
+	me.controlled = true
+	me.node = player
+	me.cell = player.cell
+	me.max_hp = max_hp()
+	me.hp = player_hp
+	me.atk = player_atk()
+	me.def = player_def()
+	me.move = 4
+	me.speed = 6
+	me.can_brace = str(ItemDB.get_item(str(player.doll.equipped.get("off_hand", ""))).get("action", "")) == "Brace"
+	me.art = "res://art/characters/whole/villager.png"
+	fighters.append(me)
+	var taken := {player.cell: true}
+	# enemies in the group
+	for e in _enemies:
+		if str(e["group"]) != group or not is_instance_valid(e["node"]):
+			continue
+		var n: Node2D = e["node"]
+		var c := map.cell_of(n.position)
+		var u := _unit_from_def(str(e["thing"].get("unit", "brigand")), n, c, "enemy")
+		u.group = group
+		fighters.append(u)
+		taken[c] = true
+	# your honor guard
+	for f in followers:
+		var v := town.villager(f.villager_name)
+		if v.is_empty():
+			continue
+		f.following = false
+		var c := _free_cell_near(player.cell, taken)
+		taken[c] = true
+		var u := CombatUnit.new()
+		u.name = f.villager_name
+		u.villager = f.villager_name
+		u.team = "player"
+		u.controlled = true
+		u.node = f
+		u.cell = c
+		var fight := town.skill(v, "fight")
+		var lvl := int(v.get("level", 1))
+		u.max_hp = 12 + fight * 3 + (lvl - 1) * 3
+		u.hp = u.max_hp
+		u.atk = 2 + fight + (lvl - 1) + (2 if town.has_trait(v, "brave") else 0)
+		u.def = 1
+		u.move = 4
+		u.speed = 5
+		u.reach = 4 if bool(v.get("ranged", false)) else 1
+		u.art = v["art"]
+		fighters.append(u)
+	# guards nearby
+	for a in _allies:
+		var n: Node2D = a["node"]
+		var c := map.cell_of(n.position)
+		if maxi(absi(c.x - player.cell.x), absi(c.y - player.cell.y)) > 12:
+			continue
+		var art := str(a["thing"].get("art", ""))
+		var u := _unit_from_def("guard_archer" if art.ends_with("archer.png") else "town_guard", n, c, "player")
+		u.art = art
+		fighters.append(u)
+		taken[c] = true
+	_launch(fighters)
+
+
+func _launch(fighters: Array[CombatUnit]) -> void:
+	player.frozen = true
+	battle = Battle.new()
+	battle.main = self
+	add_child(battle)
+	battle.finished.connect(_on_battle_finished)
+	battle.start(fighters)
+
+
+func _free_cell_near(c: Vector2i, taken: Dictionary) -> Vector2i:
+	for r in range(1, 5):
+		for dy in range(-r, r + 1):
+			for dx in range(-r, r + 1):
+				var n := c + Vector2i(dx, dy)
+				if taken.has(n) or map.is_blocked(n) or absi(map.level_at(n) - map.level_at(c)) > 1:
+					continue
+				return n
+	return c
+
+
+func _on_battle_finished(r: Dictionary) -> void:
+	var units: Array[CombatUnit] = battle.units
+	battle.queue_free()
+	for u in units:
+		if u.is_player:
+			player_hp = maxi(1, u.hp)
+			player.modulate = Color.WHITE
+	for vname in r["fallen"]:
+		var v := town.villager(vname)
+		if not v.is_empty():
+			v["injured"] = 4
+			v["status"] = "camp"
+		state.party.erase(vname)
+	if r["result"] == "win":
+		for g in r["groups"]:
+			state.set_flag("defeated_" + str(g))
+		for u in r["killed"]:
+			_enemies = _enemies.filter(func(e): return e["node"] != u.node)
+			map.set_occupied(u.cell, false)
+			u.node.queue_free()
+		gold += int(r["gold"])
+		hud.set_gold(gold)
+		var lv := state.add_xp(int(r["xp"]))
+		var msg := "Victory!  +%d xp" % int(r["xp"])
+		if int(r["gold"]) > 0:
+			msg += "  +%d gold" % int(r["gold"])
+		if lv > 0:
+			msg += "   Level up! You are level %d." % state.level
+			player_hp = max_hp()
+		for vname in state.party:
+			var v := town.villager(str(vname))
+			if v.is_empty():
+				continue
+			v["xp"] = int(v.get("xp", 0)) + int(r["xp"]) / 2
+			while int(v["xp"]) >= 40 * int(v.get("level", 1)):
+				v["xp"] = int(v["xp"]) - 40 * int(v.get("level", 1))
+				v["level"] = int(v.get("level", 1)) + 1
+				v["skills"]["fight"] = int(v["skills"].get("fight", 0)) + 1
+				msg += "   %s reached level %d." % [vname, v["level"]]
+		hud.toast(msg)
+		for u in units:
+			if u.alive() and not u.is_player and u.team == "player" and u.villager == "":
+				pass
+		if r["groups"].has("black_banner"):
+			_show_end_of_act.call_deferred()
+	else:
+		# beaten: wake up in camp, poorer
+		var lost := gold / 5
+		gold -= lost
+		hud.set_gold(gold)
+		player_hp = max_hp() / 2
+		for u in units:
+			if u.team == "enemy" and u.group.begins_with("raid"):
+				u.node.queue_free()
+		if zone.id == START_ZONE and str(r["groups"][0] if not r["groups"].is_empty() else "").begins_with("raid"):
+			for k in Town.RESOURCES:
+				town.res[k] = int(int(town.res[k]) * 0.7)
+		player.frozen = false
+		for f in followers:
+			f.following = true
+		_rebuild_followers()
+		enter_zone(START_ZONE, null)
+		town_window.show_text("Beaten", ["You were knocked out and carried back to camp.", "You lost %d gold." % lost])
+		return
+	player.frozen = false
+	_rebuild_followers()
+	_update_tracker()
+
+
+func _start_raid(story: bool) -> void:
+	var group := "black_banner" if story else "raid_%d" % town.day
+	var types: Array[String] = []
+	if story:
+		types.assign(["dark_knight_captain", "brigand_alt", "brigand_alt", "brigand_archer", "brigand_alt", "bandit_torch", "brigand_archer"])
+	else:
+		var n := mini(2 + town.day / 4, 6)
+		for i in range(n):
+			types.append("brigand_archer" if i % 3 == 2 else "brigand_alt")
+	var spots := [Vector2i(23, 17), Vector2i(25, 17), Vector2i(22, 18), Vector2i(24, 18), Vector2i(26, 18),
+		Vector2i(23, 19), Vector2i(25, 19), Vector2i(21, 17), Vector2i(27, 17)]
+	var k := 0
+	for tp in types:
+		while k < spots.size() and map.is_blocked(spots[k]):
+			k += 1
+		if k >= spots.size():
+			break
+		var c: Vector2i = spots[k]
+		k += 1
+		var d: Dictionary = Town.defs("units").get(tp, {})
+		var w := _place_whole(str(d.get("art", "")), c, 4)
+		map.set_occupied(c, true)
+		w.visible = true
+		_enemies.append({"node": w, "thing": {"unit": tp}, "group": group})
+	# you face them from the plaza
+	if player.cell.y > 15 or player.cell.y < 6:
+		var c := Vector2i(24, 12)
+		player.position = map.cell_center(c)
+		player.cell = c
+	map.reveal(Vector2i(24, 16), 9)
+	start_battle(group)
+
+
+func _show_end_of_act() -> void:
+	state.set_flag("act1_complete")
+	town_window.show_text("End of Act 1", [
+		"The Black Banner's captain falls, and his raiders scatter into the Darkwood.",
+		"The camp holds. Word spreads that Brom's people can stand their ground,",
+		"and more will come looking for shelter behind your walls.",
+		"",
+		"Act 2 isn't built yet: the warring faction's storyline, more zones and the final battle are next on the roadmap.",
+		"You can keep playing: the town keeps growing, raids keep coming, and every zone stays open.",
+	])

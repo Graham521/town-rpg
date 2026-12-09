@@ -1,0 +1,15 @@
+{
+  "_help": "Enemy and ally unit types for combat. hp, atk (damage), def (armour), move (cells per turn), speed (who goes first), range (1 = melee, more = bow). xp and gold are paid when one is defeated. art is a whole-sprite sheet.",
+  "brigand":        {"name": "Brigand",         "art": "res://art/characters/whole/brigand.png",        "hp": 14, "atk": 5,  "def": 1, "move": 4, "speed": 5, "range": 1, "xp": 10, "gold": 4},
+  "brigand_alt":    {"name": "Raider",          "art": "res://art/characters/whole/brigand_alt.png",    "hp": 14, "atk": 5,  "def": 1, "move": 4, "speed": 5, "range": 1, "xp": 10, "gold": 3},
+  "brigand_archer": {"name": "Brigand Archer",  "art": "res://art/characters/whole/brigand_archer.png", "hp": 10, "atk": 4,  "def": 0, "move": 3, "speed": 6, "range": 5, "xp": 10, "gold": 4},
+  "bandit_torch":   {"name": "Torch Bandit",    "art": "res://art/characters/whole/bandit_torch.png",   "hp": 12, "atk": 6,  "def": 0, "move": 4, "speed": 5, "range": 1, "xp": 10, "gold": 3},
+  "dark_knight_captain": {"name": "Black Banner Captain", "art": "res://art/characters/whole/dark_knight_captain.png", "hp": 34, "atk": 8, "def": 4, "move": 3, "speed": 4, "range": 1, "xp": 60, "gold": 40, "boss": true},
+  "dark_knight":    {"name": "Dark Knight",     "art": "res://art/characters/whole/dark_knight.png",    "hp": 28, "atk": 7,  "def": 4, "move": 3, "speed": 4, "range": 1, "xp": 45, "gold": 25, "boss": true},
+  "wolf":           {"name": "Wolf",            "art": "res://art/characters/whole/wolf.png",           "hp": 10, "atk": 4,  "def": 0, "move": 6, "speed": 8, "range": 1, "xp": 8,  "gold": 0},
+  "giant_wolf":     {"name": "Giant Wolf",      "art": "res://art/characters/whole/giant_wolf.png",     "hp": 22, "atk": 6,  "def": 1, "move": 6, "speed": 8, "range": 1, "xp": 30, "gold": 0},
+  "skeleton":       {"name": "Skeleton",        "art": "res://art/characters/whole/skeleton.png",       "hp": 12, "atk": 4,  "def": 2, "move": 3, "speed": 4, "range": 1, "xp": 12, "gold": 2},
+  "giant_rat":      {"name": "Giant Rat",       "art": "res://art/characters/whole/giant_rat.png",      "hp": 6,  "atk": 2,  "def": 0, "move": 5, "speed": 7, "range": 1, "xp": 4,  "gold": 0},
+  "town_guard":     {"name": "Guard",           "art": "res://art/characters/whole/town_guard.png",     "hp": 16, "atk": 5,  "def": 2, "move": 4, "speed": 5, "range": 1, "xp": 0,  "gold": 0},
+  "guard_archer":   {"name": "Wall Archer",     "art": "res://art/characters/whole/archer.png",         "hp": 12, "atk": 4,  "def": 1, "move": 3, "speed": 6, "range": 5, "xp": 0,  "gold": 0}
+}

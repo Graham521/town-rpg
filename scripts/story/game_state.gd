@@ -11,6 +11,8 @@ signal quest_step_done(quest_id: String, step_text: String)
 signal quest_finished(quest_id: String)
 signal give_gold(amount: int)
 signal give_item(item_id: String)
+## Any other @action from dialogue (open council, recruit, ...); main.gd handles these.
+signal action(words: PackedStringArray)
 
 const QUESTS_PATH := "res://data/quests.json"
 
@@ -18,6 +20,14 @@ var flags: Dictionary = {}
 ## quest id -> {"state": "active" or "done", "step": index of the current step}
 var quests: Dictionary = {}
 var quest_defs: Dictionary = {}
+## Extra condition words that need the rest of the game (can_recruit:Name, built:forge, ...).
+## Set by main.gd: func(word: String) -> bool, or returns null if it doesn't know the word.
+var extra_check: Callable
+## Player progress.
+var level := 1
+var xp := 0
+## Villager names in the honor guard (they follow you and fight with you), at most 2.
+var party: Array = []
 
 
 func _init() -> void:
@@ -116,7 +126,15 @@ func check(cond: String) -> bool:
 		if negate:
 			p = p.substr(1).strip_edges()
 		var ok := false
-		if p.begins_with("quest:"):
+		var handled := false
+		if extra_check.is_valid():
+			var r = extra_check.call(p)
+			if r != null:
+				ok = bool(r)
+				handled = true
+		if handled:
+			pass
+		elif p.begins_with("quest:"):
 			ok = is_quest_active(p.substr(6))
 		elif p.begins_with("done:"):
 			ok = is_quest_done(p.substr(5))
@@ -129,8 +147,8 @@ func check(cond: String) -> bool:
 
 ## Actions, as written in dialogue files after an @:
 ##   @set flag   @clear flag   @quest start id   @give item_id   @gold 10
-func run(action: String) -> void:
-	var words := action.strip_edges().split(" ", false)
+func run(act: String) -> void:
+	var words := act.strip_edges().split(" ", false)
 	if words.is_empty():
 		return
 	match words[0]:
@@ -150,4 +168,35 @@ func run(action: String) -> void:
 			if words.size() > 1 and words[1].is_valid_int():
 				give_gold.emit(int(words[1]))
 		_:
-			push_warning("Unknown dialogue action: @" + action)
+			action.emit(words)
+
+
+static func xp_for_next(lvl: int) -> int:
+	return 30 * lvl
+
+
+## Adds xp; returns how many levels were gained.
+func add_xp(amount: int) -> int:
+	xp += amount
+	var gained := 0
+	while xp >= xp_for_next(level):
+		xp -= xp_for_next(level)
+		level += 1
+		gained += 1
+	return gained
+
+
+func to_dict() -> Dictionary:
+	return {"flags": flags.keys(), "quests": quests, "level": level, "xp": xp, "party": party}
+
+
+func from_dict(d: Dictionary) -> void:
+	flags.clear()
+	for f in d.get("flags", []):
+		flags[str(f)] = true
+	quests = d.get("quests", {})
+	for q in quests.values():
+		q["step"] = int(q.get("step", 0))
+	level = int(d.get("level", 1))
+	xp = int(d.get("xp", 0))
+	party = d.get("party", [])

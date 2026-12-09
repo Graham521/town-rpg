@@ -24,14 +24,24 @@ Two bars and a bucket of nails? Better than I feared. Thank you, truly.
 Did you ask Garrick about the iron yet? He's at the anvil, east of the fire.
 > On my way. -> end
 
+[start ? in_party:Mara]
+I've a sharp eye and a sharper knife. Where to?
+> Go back to camp, Mara. -> dismiss
+> Let's go. -> end
+
 [start ? done:mara_stores]
-(Placeholder) Stores are counted. Now we just need more in them.
-> Goodbye. -> end
+Stores are counted. Now we just need more in them. Ask the council to set the workers gathering.
+-> menu
 
 [start]
 Hello! I'm Mara. I keep the stores and count the sacks.
 Food for a week, maybe two. Wood and stone we've barely got.
 > Can I help? -> help
+> Join my honor guard. {can_recruit:Mara} -> recruit
+> Goodbye. -> end
+
+[menu]
+> Join my honor guard. {can_recruit:Mara} -> recruit
 > Goodbye. -> end
 
 [help]
@@ -42,4 +52,14 @@ Would you ask Garrick how much iron he has left? He never tells me.
 [yes]
 @quest start mara_stores
 Thank you! He's at the anvil, east of the fire.
+-> end
+
+[recruit]
+@recruit Mara
+Someone has to keep you fed out there.
+-> end
+
+[dismiss]
+@dismiss Mara
+The stores won't count themselves.
 -> end

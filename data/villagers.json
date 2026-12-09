@@ -1,0 +1,29 @@
+{
+  "_help": "start = villagers in camp at the beginning (they are placed in zones/home_camp/zone.json as npc things with the same name). pool = people who may arrive when there is room and morale is good. traits come from the traits list. skills 0-5: gather, build, fight.",
+  "start": [
+    {"name": "Brom",    "art": "res://art/characters/whole/elder.png",          "traits": ["wise"],   "skills": {"gather": 1, "build": 1, "fight": 0}, "recruitable": false},
+    {"name": "Garrick", "art": "res://art/characters/whole/blacksmith.png",     "traits": ["hardy"],  "skills": {"gather": 2, "build": 3, "fight": 2}},
+    {"name": "Mara",    "art": "res://art/characters/whole/woman_villager.png", "traits": ["thrifty"],"skills": {"gather": 3, "build": 1, "fight": 1}}
+  ],
+  "pool": [
+    {"name": "Tomas",  "art": "res://art/characters/whole/farmer.png",        "traits": ["hardworking"], "skills": {"gather": 3, "build": 2, "fight": 1}},
+    {"name": "Hilde",  "art": "res://art/characters/whole/town_guard.png",    "traits": ["brave"],       "skills": {"gather": 1, "build": 1, "fight": 4}},
+    {"name": "Osric",  "art": "res://art/characters/whole/merchant.png",      "traits": ["cheerful"],    "skills": {"gather": 2, "build": 1, "fight": 1}},
+    {"name": "Wren",   "art": "res://art/characters/whole/archer.png",        "traits": ["brave"],       "skills": {"gather": 2, "build": 0, "fight": 3}, "ranged": true},
+    {"name": "Pip",    "art": "res://art/characters/whole/child.png",         "traits": ["cheerful"],    "skills": {"gather": 1, "build": 0, "fight": 0}, "recruitable": false},
+    {"name": "Edda",   "art": "res://art/characters/whole/elder_alt.png",     "traits": ["wise"],        "skills": {"gather": 1, "build": 2, "fight": 0}, "recruitable": false},
+    {"name": "Bran",   "art": "res://art/characters/whole/soldier.png",       "traits": ["hardy"],       "skills": {"gather": 1, "build": 2, "fight": 4}},
+    {"name": "Sela",   "art": "res://art/characters/whole/villager.png",      "traits": ["lazy"],        "skills": {"gather": 2, "build": 1, "fight": 2}},
+    {"name": "Rook",   "art": "res://art/characters/whole/spearman.png",      "traits": ["timid"],       "skills": {"gather": 2, "build": 3, "fight": 2}}
+  ],
+  "traits": {
+    "wise":        {"desc": "Council advice: +5 morale for everyone while in camp", "camp_morale": 1},
+    "hardy":       {"desc": "Injuries heal twice as fast", "heal": 2},
+    "thrifty":     {"desc": "Eats less: food use is halved", "food": 0.5},
+    "hardworking": {"desc": "+1 to gathering and building", "work": 1},
+    "brave":       {"desc": "+2 attack in fights", "atk": 2},
+    "cheerful":    {"desc": "Morale never drops below 40", "min_morale": 40},
+    "lazy":        {"desc": "-1 to gathering and building", "work": -1},
+    "timid":       {"desc": "Won't join the honor guard until morale is 80+", "recruit_morale": 80}
+  }
+}
